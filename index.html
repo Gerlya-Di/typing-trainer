@@ -1,0 +1,2054 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Печать</title>
+<style>
+:root{
+  --bg:#fff; --bg-2:#f5f5f7; --bg-3:#ebebf0; --fg:#1d1d1f; --fg-2:#6e6e73; --fg-3:#b0b0b8;
+  --sep:rgba(0,0,0,.10); --accent:#0071e3; --accent-soft:rgba(0,113,227,.12);
+  --ok:#1a9c4a; --ok-soft:rgba(26,156,74,.14);
+  --warn:#b4700a; --warn-soft:rgba(180,112,10,.16);
+  --err:#d7322b; --err-soft:rgba(215,50,43,.13);
+  --fsat:42%; --flit:91%; --fthumb:6%;
+  --r:13px; --r-s:8px;
+  --ku:clamp(21px, calc((100vw - 44px) / 16.6), 40px); --kg:calc(var(--ku) / 8);
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#000; --bg-2:#1c1c1e; --bg-3:#2c2c2e; --fg:#f5f5f7; --fg-2:#98989d; --fg-3:#5a5a5e;
+    --sep:rgba(255,255,255,.14); --accent:#0a84ff; --accent-soft:rgba(10,132,255,.20);
+    --ok:#30d158; --ok-soft:rgba(48,209,88,.20);
+    --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.20);
+    --err:#ff453a; --err-soft:rgba(255,69,58,.22);
+    --fsat:26%; --flit:21%; --fthumb:7%;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#000; --bg-2:#1c1c1e; --bg-3:#2c2c2e; --fg:#f5f5f7; --fg-2:#98989d; --fg-3:#5a5a5e;
+  --sep:rgba(255,255,255,.14); --accent:#0a84ff; --accent-soft:rgba(10,132,255,.20);
+  --ok:#30d158; --ok-soft:rgba(48,209,88,.20);
+  --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.20);
+  --err:#ff453a; --err-soft:rgba(255,69,58,.22);
+  --fsat:26%; --flit:21%; --fthumb:7%;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--ui); overflow-x:hidden;
+  font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  display:flex; flex-direction:column; min-height:100%;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{width:100%;max-width:940px;margin:0 auto;padding:0 24px}
+
+/* ---------- header ---------- */
+header{
+  position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--sep);
+}
+.hrow{display:flex;align-items:center;gap:18px;height:52px;flex-wrap:nowrap}
+.brand{font-weight:600;letter-spacing:-.01em;font-size:15px;white-space:nowrap}
+.brand span{color:var(--fg-3);font-weight:400}
+nav{display:flex;gap:2px;margin-left:auto}
+nav button{padding:6px 11px;border-radius:7px;color:var(--fg-2);font-size:13.5px}
+nav button:hover{background:var(--bg-2);color:var(--fg)}
+nav button[aria-current="true"]{background:var(--bg-3);color:var(--fg);font-weight:500}
+.seg{display:inline-flex;background:var(--bg-2);border-radius:9px;padding:2px}
+.seg button{padding:4px 12px;border-radius:7px;font-size:13px;color:var(--fg-2);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--bg);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+/* ---------- generic layout ---------- */
+main{flex:1;padding:36px 0 64px}
+.screen[hidden]{display:none}
+h1{font-size:28px;font-weight:600;letter-spacing:-.02em;margin-bottom:6px}
+h2{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-2);margin:34px 0 12px}
+h2:first-of-type{margin-top:26px}
+.sub{color:var(--fg-2);font-size:14px}
+.card{background:var(--bg-2);border-radius:var(--r);padding:18px}
+
+/* ---------- home: lessons ---------- */
+.stage{margin-bottom:26px}
+.stage-h{display:flex;align-items:baseline;gap:10px;margin:0 0 8px 2px}
+.stage-h b{font-size:14px;font-weight:600}
+.stage-h i{font-style:normal;color:var(--fg-3);font-size:12.5px}
+.lessons{display:flex;flex-direction:column;background:var(--bg-2);border-radius:var(--r);overflow:hidden}
+.lesson{display:flex;align-items:center;gap:13px;padding:10px 14px;text-align:left;width:100%;
+  border-bottom:1px solid var(--sep);border-left:3px solid transparent}
+.lesson:last-child{border-bottom:none}
+.lesson:hover:not(:disabled){background:var(--bg-3)}
+.lesson:disabled{cursor:default}
+.lesson.pass{border-left-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--bg-2))}
+.lesson.pass:hover{background:color-mix(in srgb,var(--ok) 22%,var(--bg-2))}
+.lesson.tried{border-left-color:var(--warn)}
+.lesson.now{border-left-color:var(--accent);background:var(--accent-soft)}
+.lesson.now:hover{background:color-mix(in srgb,var(--accent) 20%,var(--bg-2))}
+.lesson.lock{opacity:.44}
+.lesson .t{flex:1;font-size:14.5px;min-width:0}
+.lesson.pass .t{color:var(--fg-2)}
+.lesson.now .t{font-weight:550}
+.lesson .t em{font-style:normal;color:var(--fg-3);font-family:var(--mono);font-size:12.5px;margin-left:8px}
+.lesson .r{font-size:12.5px;color:var(--fg-3);font-variant-numeric:tabular-nums;flex:none;text-align:right}
+.lesson .r b{font-weight:600}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);
+  background:var(--bg);border-radius:5px;padding:2px 6px;margin-left:8px;white-space:nowrap}
+.badge{width:23px;height:23px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:11.5px;font-weight:650;flex:none;font-variant-numeric:tabular-nums;line-height:1}
+.badge.pass{background:var(--ok);color:#fff}
+.badge.now{background:var(--accent);color:#fff}
+.badge.tried{background:var(--warn-soft);color:var(--warn);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.badge.open{background:transparent;color:var(--fg-2);box-shadow:inset 0 0 0 1.5px var(--sep)}
+.badge.lock{background:var(--bg-3);color:var(--fg-3)}
+.badge svg{display:block}
+.stage-bar{height:4px;border-radius:4px;background:var(--bg-3);overflow:hidden;margin:0 2px 9px}
+.stage-bar i{display:block;height:100%;background:var(--ok);width:0;border-radius:4px;transition:width .3s ease}
+.stage-h i.full{color:var(--ok);font-weight:600}
+.v-ok{color:var(--ok)} .v-warn{color:var(--warn)} .v-err{color:var(--err)}
+.bar i.ok{background:var(--ok)} .bar i.warn{background:var(--warn)} .bar i.err{background:var(--err)}
+
+/* ---------- home: modes ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.tile{background:var(--bg-2);border-radius:var(--r);padding:15px 16px;text-align:left;transition:transform .12s ease}
+.tile:hover{background:var(--bg-3)}
+.tile:active{transform:scale(.985)}
+.tile b{display:block;font-size:14.5px;font-weight:550;margin-bottom:3px}
+.tile span{color:var(--fg-2);font-size:12.5px;line-height:1.35;display:block}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1px;background:var(--sep);border-radius:var(--r);overflow:hidden}
+.summary div{background:var(--bg-2);padding:14px 16px}
+.summary b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.summary span{color:var(--fg-2);font-size:12px}
+
+/* ---------- typing ---------- */
+#screen-type{padding-top:22px}
+.hud{display:flex;align-items:center;gap:22px;margin-bottom:26px;min-height:30px}
+.hud .m{font-size:12.5px;color:var(--fg-2)}
+.hud .m b{display:block;font-size:17px;color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.hud .m b.v-ok{color:var(--ok)} .hud .m b.v-warn{color:var(--warn)} .hud .m b.v-err{color:var(--err)}
+.hud .title{margin-left:auto;text-align:right;font-size:13px;color:var(--fg-2)}
+.hud .title b{display:block;color:var(--fg);font-size:14px;font-weight:550}
+.bar{height:2px;background:var(--bg-3);border-radius:2px;overflow:hidden;margin-bottom:30px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .12s linear}
+#text{
+  font-family:var(--mono);font-size:27px;line-height:1.75;letter-spacing:.004em;
+  color:var(--fg-3);height:142px;overflow:hidden;position:relative;user-select:none;
+}
+#text-inner{position:absolute;left:0;right:0;top:0;transition:transform .16s ease}
+@media (prefers-reduced-motion:reduce){#text-inner{transition:none}}
+#text .w{display:inline-block;white-space:pre}
+#text .c{position:relative}
+#text .c.done{color:var(--fg)}
+#text .c.bad{color:var(--err);background:var(--err-soft);border-radius:3px}
+#text .c.cur::before{
+  content:"";position:absolute;left:-1.5px;top:.1em;bottom:.08em;width:2px;
+  background:var(--accent);border-radius:2px;animation:blink 1.05s steps(1,end) infinite;
+}
+#text .c.cur.hit{color:var(--err)}
+@keyframes blink{0%,45%{opacity:1}50%,95%{opacity:0}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#text .c.cur::before{animation:none}.bar i{transition:none}}
+.foot{display:flex;align-items:center;gap:16px;margin-top:26px;color:var(--fg-3);font-size:12.5px}
+.foot kbd{font-family:var(--ui);background:var(--bg-2);border:1px solid var(--sep);border-radius:5px;padding:1px 5px;font-size:11.5px;color:var(--fg-2)}
+.notice{
+  margin:0 0 18px;padding:9px 13px;border-radius:10px;background:var(--accent-soft);
+  color:var(--fg);font-size:13px;display:flex;gap:8px;align-items:center;
+}
+.notice[hidden]{display:none}
+.notice.warn{background:var(--err-soft)}
+
+/* ---------- keyboard ---------- */
+#kbd,#heat{margin-top:30px;display:flex;flex-direction:column;gap:var(--kg);align-items:center}
+#heat{margin-top:14px}
+#kbd[hidden]{display:none}
+.krow{display:flex;gap:var(--kg)}
+.key{
+  --hue:220; --u:1;
+  width:calc(var(--u) * var(--ku) + (var(--u) - 1) * var(--kg));
+  height:var(--ku);border-radius:var(--r-s);border:1px solid var(--sep);
+  background:var(--bg-2);display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:var(--fg-2);flex:none;position:relative;
+  transition:background .1s ease,color .1s ease,transform .08s ease;
+}
+.key.wide{font-size:11px;color:var(--fg-3)}
+body.fingers .key.tint{background:hsl(var(--hue) var(--fsat) var(--flit));border-color:transparent;color:var(--fg)}
+.key.zone,body.fingers .key.zone{outline:1.5px solid var(--fg-3);outline-offset:-1.5px}
+.key.next,body.fingers .key.next{background:var(--accent);border-color:transparent;color:#fff;font-weight:600;transform:translateY(-1px);outline:none}
+.key.hit,body.fingers .key.hit{background:var(--err);border-color:transparent;color:#fff;outline:none}
+.key.home::after{content:"";position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:12px;height:2px;border-radius:2px;background:currentColor;opacity:.3}
+.key.next.home::after,.key.hit.home::after{opacity:.6}
+.key sub{position:absolute;top:3px;right:5px;font-size:9px;opacity:.5;font-weight:400}
+.key.next sub{opacity:.85}
+.hands{display:flex;justify-content:center;gap:5px;margin-top:9px;font-size:11px;color:var(--fg-3)}
+.hands span{display:inline-flex;align-items:center;gap:4px}
+.hands i{width:9px;height:9px;border-radius:3px;background:hsl(var(--hue) var(--fsat) var(--flit));display:inline-block}
+
+/* ---------- result ---------- */
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:var(--sep);border-radius:var(--r);overflow:hidden;margin:22px 0}
+.res div{background:var(--bg-2);padding:18px}
+.res b{display:block;font-size:30px;font-weight:600;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.res span{color:var(--fg-2);font-size:12.5px}
+.res em{font-style:normal;font-size:14px;color:var(--fg-2);font-weight:400}
+.verdict{font-size:15px;margin-bottom:4px;font-weight:500}
+.verdict.pass{color:var(--ok)}
+.verdict.fail{color:var(--warn)}
+h1.v-ok{color:var(--ok)} h1.v-warn{color:var(--warn)} h1.v-err{color:var(--err)}
+.res b.v-ok{color:var(--ok)} .res b.v-warn{color:var(--warn)} .res b.v-err{color:var(--err)}
+.summary b.v-ok{color:var(--ok)} .summary b.v-warn{color:var(--warn)} .summary b.v-err{color:var(--err)}
+.heat-legend{display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--fg-2);justify-content:center}
+.heat-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.row{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+.btn{background:var(--accent);color:#fff;border-radius:10px;padding:9px 17px;font-size:14px;font-weight:500}
+.btn:hover{filter:brightness(1.07)}
+.btn.sec{background:var(--bg-2);color:var(--fg)}
+.btn.sec:hover{background:var(--bg-3)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{font-family:var(--mono);font-size:13px;background:var(--bg-2);border-radius:7px;padding:5px 9px;color:var(--fg-2)}
+.chip b{color:var(--err);font-weight:500}
+
+/* ---------- stats ---------- */
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--sep)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--fg-2);font-weight:500;font-size:12px}
+td.k{font-family:var(--mono);font-size:14px}
+td.bad{color:var(--err)}
+svg.chart{width:100%;height:170px;display:block;overflow:visible}
+.legend{display:flex;gap:16px;margin-top:8px;font-size:12px;color:var(--fg-2)}
+.legend i{display:inline-block;width:18px;height:2px;vertical-align:middle;margin-right:5px}
+.empty{color:var(--fg-3);font-size:14px;padding:22px 0}
+.heat .key.hot{color:#fff;border-color:transparent}
+/* в тепловой карте цвет говорит только о статистике, раскраска пальцев не мешает */
+#heat .key,#heat .key.tint{background:var(--bg-2);color:var(--fg-3)}
+#heat .key.home::after{display:none}
+
+/* ---------- settings ---------- */
+.set{display:flex;flex-direction:column;background:var(--bg-2);border-radius:var(--r);overflow:hidden}
+.set label,.set .item{display:flex;align-items:center;gap:14px;padding:13px 16px;border-bottom:1px solid var(--sep)}
+.set label:last-child,.set .item:last-child{border-bottom:none}
+.set .lbl{flex:1}
+.set .lbl b{display:block;font-size:14.5px;font-weight:450}
+.set .lbl span{color:var(--fg-2);font-size:12.5px}
+input[type=checkbox]{appearance:none;width:42px;height:26px;border-radius:13px;background:var(--bg-3);position:relative;cursor:pointer;flex:none;transition:background .18s ease}
+input[type=checkbox]:checked{background:var(--ok)}
+input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s ease}
+input[type=checkbox]:checked::after{transform:translateX(16px)}
+select{font:inherit;color:inherit;background:var(--bg-3);border:none;border-radius:8px;padding:6px 9px;font-size:13.5px}
+textarea{
+  width:100%;min-height:150px;font:inherit;font-size:15px;line-height:1.6;color:inherit;
+  background:var(--bg-2);border:1px solid var(--sep);border-radius:var(--r);padding:14px;resize:vertical;
+}
+.danger{color:var(--err)}
+#toast{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(8px);
+  background:var(--fg);color:var(--bg);padding:9px 15px;border-radius:10px;font-size:13.5px;
+  opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:50;box-shadow:var(--shadow);
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:720px){
+  .wrap{padding:0 16px}
+  #text{font-size:21px;height:112px}
+  .key{font-size:calc(var(--ku) * 0.33)}
+  .key.wide{font-size:calc(var(--ku) * 0.28)}
+  .key sub{font-size:calc(var(--ku) * 0.22);top:2px;right:3px}
+  .hrow{height:48px;gap:10px}
+  .brand span{display:none}
+  nav button{padding:6px 7px;font-size:12.5px}
+  .seg button{padding:4px 9px}
+  .hud{gap:14px;flex-wrap:wrap}
+  .hands{display:none}
+}
+@media (max-width:480px){
+  .brand{display:none}
+  .hrow{gap:8px}
+  nav button{padding:6px 6px;font-size:12px}
+  .res b,.summary b{font-size:20px}
+}
+</style>
+</head>
+<body class="fingers">
+<header><div class="wrap hrow">
+  <div class="brand">Печать<span> · тренажёр</span></div>
+  <div class="seg" id="lang-seg">
+    <button data-lang="ru" aria-pressed="true">Рус</button>
+    <button data-lang="en" aria-pressed="false">Eng</button>
+  </div>
+  <nav>
+    <button data-go="home" aria-current="true">Курс</button>
+    <button data-go="stats">Статистика</button>
+    <button data-go="settings">Настройки</button>
+  </nav>
+</div></header>
+
+<main>
+  <section class="screen wrap" id="screen-home"></section>
+  <section class="screen wrap" id="screen-type" hidden>
+    <div class="notice" id="type-notice" hidden></div>
+    <div class="hud">
+      <div class="m"><b id="hud-cpm">0</b>зн/мин</div>
+      <div class="m"><b id="hud-wpm">0</b>wpm</div>
+      <div class="m"><b id="hud-acc">100%</b>точность</div>
+      <div class="m" id="hud-timer-wrap" hidden><b id="hud-timer">0:00</b>осталось</div>
+      <div class="title"><b id="hud-title"></b><span id="hud-sub"></span></div>
+    </div>
+    <div class="bar"><i id="bar-fill"></i></div>
+    <div id="text"></div>
+    <div class="foot">
+      <span><kbd>esc</kbd> выход</span><span><kbd>tab</kbd> заново</span>
+      <span id="foot-hint"></span>
+    </div>
+    <div id="kbd"></div>
+    <div class="hands" id="hands"></div>
+  </section>
+  <section class="screen wrap" id="screen-result" hidden></section>
+  <section class="screen wrap" id="screen-stats" hidden></section>
+  <section class="screen wrap" id="screen-settings" hidden></section>
+  <section class="screen wrap" id="screen-custom" hidden></section>
+</main>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ==================================================================
+   DATA · LAYOUT
+   Карта клавиш снята с системных раскладок macOS
+   (AppleKeyboardLayouts: «Russian» и «Russian – PC»), не по памяти.
+   В Apple Russian: точка = Shift+7, запятая = Shift+6, ? = Shift+/,
+   ё = клавиша \, ъ = ], а на клавише / — косая черта.
+   ================================================================== */
+
+var LSPEC = {
+  en: ['Backquote ` ~','Digit1 1 !','Digit2 2 @','Digit3 3 #','Digit4 4 $','Digit5 5 %',
+    'Digit6 6 ^','Digit7 7 &','Digit8 8 *','Digit9 9 (','Digit0 0 )','Minus - _','Equal = +',
+    'KeyQ q Q','KeyW w W','KeyE e E','KeyR r R','KeyT t T','KeyY y Y','KeyU u U','KeyI i I',
+    'KeyO o O','KeyP p P','BracketLeft [ {','BracketRight ] }','Backslash \\ |',
+    'KeyA a A','KeyS s S','KeyD d D','KeyF f F','KeyG g G','KeyH h H','KeyJ j J','KeyK k K',
+    'KeyL l L','Semicolon ; :','Quote \' "',
+    'KeyZ z Z','KeyX x X','KeyC c C','KeyV v V','KeyB b B','KeyN n N','KeyM m M',
+    'Comma , <','Period . >','Slash / ?'],
+  ru_mac: ['Backquote ] [','Digit1 1 !','Digit2 2 "','Digit3 3 №','Digit4 4 %','Digit5 5 :',
+    'Digit6 6 ,','Digit7 7 .','Digit8 8 ;','Digit9 9 (','Digit0 0 )','Minus - _','Equal = +',
+    'KeyQ й Й','KeyW ц Ц','KeyE у У','KeyR к К','KeyT е Е','KeyY н Н','KeyU г Г','KeyI ш Ш',
+    'KeyO щ Щ','KeyP з З','BracketLeft х Х','BracketRight ъ Ъ','Backslash ё Ё',
+    'KeyA ф Ф','KeyS ы Ы','KeyD в В','KeyF а А','KeyG п П','KeyH р Р','KeyJ о О','KeyK л Л',
+    'KeyL д Д','Semicolon ж Ж','Quote э Э',
+    'KeyZ я Я','KeyX ч Ч','KeyC с С','KeyV м М','KeyB и И','KeyN т Т','KeyM ь Ь',
+    'Comma б Б','Period ю Ю','Slash / ?'],
+  ru_pc: ['Backquote ё Ё','Digit1 1 !','Digit2 2 "','Digit3 3 №','Digit4 4 ;','Digit5 5 %',
+    'Digit6 6 :','Digit7 7 ?','Digit8 8 *','Digit9 9 (','Digit0 0 )','Minus - _','Equal = +',
+    'KeyQ й Й','KeyW ц Ц','KeyE у У','KeyR к К','KeyT е Е','KeyY н Н','KeyU г Г','KeyI ш Ш',
+    'KeyO щ Щ','KeyP з З','BracketLeft х Х','BracketRight ъ Ъ','Backslash \\ /',
+    'KeyA ф Ф','KeyS ы Ы','KeyD в В','KeyF а А','KeyG п П','KeyH р Р','KeyJ о О','KeyK л Л',
+    'KeyL д Д','Semicolon ж Ж','Quote э Э',
+    'KeyZ я Я','KeyX ч Ч','KeyC с С','KeyV м М','KeyB и И','KeyN т Т','KeyM ь Ь',
+    'Comma б Б','Period ю Ю','Slash . ,']
+};
+
+function parseLayout(lines){
+  var m = {};
+  for (var i=0;i<lines.length;i++){
+    var p = lines[i].split(' ');
+    m[p[0]] = [p[1], p.length > 2 ? p[2] : p[1]];
+  }
+  m.Space = [' ',' '];
+  return m;
+}
+var LAYOUT = { en: parseLayout(LSPEC.en), ru_mac: parseLayout(LSPEC.ru_mac), ru_pc: parseLayout(LSPEC.ru_pc) };
+
+/* пальцы: физические клавиши, поэтому от раскладки не зависят */
+var FINGERS = [
+  { id:'lp', hue:208, name:'левый мизинец',     short:'ЛМз' },
+  { id:'lr', hue:230, name:'левый безымянный',  short:'ЛБз' },
+  { id:'lm', hue:262, name:'левый средний',     short:'ЛСр' },
+  { id:'li', hue:304, name:'левый указательный',short:'ЛУк' },
+  { id:'ri', hue:352, name:'правый указательный',short:'ПУк' },
+  { id:'rm', hue:24,  name:'правый средний',    short:'ПСр' },
+  { id:'rr', hue:46,  name:'правый безымянный', short:'ПБз' },
+  { id:'rp', hue:142, name:'правый мизинец',    short:'ПМз' },
+  { id:'th', hue:220, name:'большой палец',     short:'Бол' }
+];
+var FINGER_BY_ID = {};
+FINGERS.forEach(function(f){ FINGER_BY_ID[f.id] = f; });
+
+var FINGER_OF = {};
+(function(){
+  var g = {
+    lp:'Backquote Digit1 KeyQ KeyA KeyZ Tab CapsLock ShiftLeft',
+    lr:'Digit2 KeyW KeyS KeyX',
+    lm:'Digit3 KeyE KeyD KeyC',
+    li:'Digit4 Digit5 KeyR KeyT KeyF KeyG KeyV KeyB',
+    ri:'Digit6 Digit7 KeyY KeyU KeyH KeyJ KeyN KeyM',
+    rm:'Digit8 KeyI KeyK Comma',
+    rr:'Digit9 KeyO KeyL Period',
+    rp:'Digit0 Minus Equal KeyP BracketLeft BracketRight Backslash Semicolon Quote Slash Enter Backspace ShiftRight',
+    th:'Space'
+  };
+  Object.keys(g).forEach(function(f){
+    g[f].split(' ').forEach(function(c){ FINGER_OF[c] = f; });
+  });
+})();
+
+/* ряды клавиатуры: [code, ширина в юнитах, подпись для модификаторов] */
+var KROWS = [
+  [['Backquote',1],['Digit1',1],['Digit2',1],['Digit3',1],['Digit4',1],['Digit5',1],['Digit6',1],
+   ['Digit7',1],['Digit8',1],['Digit9',1],['Digit0',1],['Minus',1],['Equal',1],['Backspace',1.8,'⌫']],
+  [['Tab',1.6,'⇥'],['KeyQ',1],['KeyW',1],['KeyE',1],['KeyR',1],['KeyT',1],['KeyY',1],['KeyU',1],
+   ['KeyI',1],['KeyO',1],['KeyP',1],['BracketLeft',1],['BracketRight',1],['Backslash',1.2]],
+  [['CapsLock',1.9,'⇪'],['KeyA',1],['KeyS',1],['KeyD',1],['KeyF',1],['KeyG',1],['KeyH',1],['KeyJ',1],
+   ['KeyK',1],['KeyL',1],['Semicolon',1],['Quote',1],['Enter',1.9,'⏎']],
+  [['ShiftLeft',2.4,'⇧'],['KeyZ',1],['KeyX',1],['KeyC',1],['KeyV',1],['KeyB',1],['KeyN',1],['KeyM',1],
+   ['Comma',1],['Period',1],['Slash',1],['ShiftRight',2.4,'⇧']],
+  [['ControlLeft',1.3,'⌃'],['AltLeft',1.3,'⌥'],['MetaLeft',1.5,'⌘'],['Space',6.8,''],
+   ['MetaRight',1.5,'⌘'],['AltRight',1.3,'⌥']]
+];
+var HOME_KEYS = {KeyA:1,KeyS:1,KeyD:1,KeyF:1,KeyJ:1,KeyK:1,KeyL:1,Semicolon:1};
+
+/* ==================================================================
+   STORAGE
+   ================================================================== */
+var LSKEY = 'tt.v1';
+var STORAGE_OK = true;          /* Safari запрещает хранилище при открытии файла напрямую */
+(function(){
+  try { localStorage.setItem(LSKEY + '.probe','1'); localStorage.removeItem(LSKEY + '.probe'); }
+  catch(e){ STORAGE_OK = false; }
+})();
+var DEFAULT_SETTINGS = { strict:true, kbd:true, fingers:true, sound:false, theme:'auto', rulayout:'ru_mac' };
+var DB;
+
+function freshDB(){
+  return { version:1, settings:JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+    progress:{ru:{},en:{}}, keys:{ru:{},en:{}}, bi:{ru:{},en:{}}, history:[],
+    learned:{en:{},ru_mac:{},ru_pc:{}}, seen:{} };
+}
+function loadDB(){
+  var db = freshDB();
+  try {
+    var raw = localStorage.getItem(LSKEY);
+    if (raw){
+      var got = JSON.parse(raw);
+      if (got && typeof got === 'object'){
+        if (got.settings) Object.keys(DEFAULT_SETTINGS).forEach(function(k){
+          if (typeof got.settings[k] === typeof DEFAULT_SETTINGS[k]) db.settings[k] = got.settings[k];
+        });
+        ['progress','keys','bi','learned'].forEach(function(sec){
+          if (got[sec] && typeof got[sec] === 'object') Object.keys(db[sec]).forEach(function(k){
+            if (got[sec][k] && typeof got[sec][k] === 'object') db[sec][k] = got[sec][k];
+          });
+        });
+        if (Array.isArray(got.history)) db.history = got.history.slice(-500);
+        if (got.seen && typeof got.seen === 'object') db.seen = got.seen;
+      }
+    }
+  } catch(e){ /* приватный режим или заблокированное хранилище — работаем без сохранения */ }
+  return db;
+}
+function saveDB(){
+  try { localStorage.setItem(LSKEY, JSON.stringify(DB)); } catch(e){}
+}
+
+/* ==================================================================
+   UTILS
+   ================================================================== */
+function $(sel, root){ return (root||document).querySelector(sel); }
+function el(tag, cls, text){
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffled(arr){
+  var a = arr.slice();
+  for (var i=a.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function fmtTime(sec){
+  sec = Math.max(0, Math.round(sec));
+  return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0');
+}
+var CYR = /[а-яёА-ЯЁ]/, LAT = /[a-zA-Z]/;
+
+/* цветовой код: зелёный — цель взята, янтарный — близко, красный — плохо */
+function plural(n, one, few, many){
+  var a = Math.abs(n) % 100, b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b === 1) return one;
+  if (b > 1 && b < 5) return few;
+  return many;
+}
+function accTone(acc){ return acc >= 97 ? 'v-ok' : (acc >= 92 ? 'v-warn' : 'v-err'); }
+function speedTone(cpm, target){
+  if (!target) return '';
+  return cpm >= target.cpm ? 'v-ok' : (cpm >= target.cpm * 0.8 ? 'v-warn' : 'v-err');
+}
+function barTone(accPct, target){
+  var need = target ? target.acc : 96;
+  return accPct >= need ? 'ok' : (accPct >= need - 6 ? 'warn' : 'err');
+}
+var LOCK_SVG = '<svg width="9" height="11" viewBox="0 0 10 12" aria-hidden="true">' +
+  '<path d="M2.2 5.2V3.4C2.2 2 3.4 1 5 1s2.8 1 2.8 2.4v1.8" fill="none" stroke="currentColor" stroke-width="1.4"/>' +
+  '<rect x="1" y="5" width="8" height="6.2" rx="1.7" fill="currentColor"/></svg>';
+function toast(msg){
+  var t = $('#toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ t.classList.remove('on'); }, 2200);
+}
+
+/* ==================================================================
+   CORPUS
+   ================================================================== */
+function W(s){ return s.split(' '); }
+
+var CORPUS = {
+  ru: {
+    rows: { home:'фывапролджэ', top:'йцукенгшщзхъ', bottom:'ячсмитьбю' },
+    words3: W('что как его был вот год или где два три кто она они под при раз сам там уже еще без все вас нас мне нам мой тот дом час вид лес мир сад шаг вес ряд бок низ дни век рад мал нос рот'),
+    words5: W('быть если этот свой весь один себя когда может время очень жизнь после перед также через много новый слово место рука дело день люди город рядом вчера снова почти опять самый белый синий левый правый ровно тихо скоро позже вечер утром ночью зима весна лето осень вода земля небо птица книга стол окно дверь ключ свет тень звук голос шаг путь мост поле река гора снег дождь ветер огонь дым хлеб соль чай кофе сок суп мясо рыба сыр яйцо каша'),
+    words8: W('человек который сказать думать работа система вопрос сейчас помощь письмо занятие скорость клавиша строка навык привычка движение внимание точность палец ладонь запястье осанка ритм разминка повтор ошибка успех прогресс терпение усилие результат привычный спокойный уверенный быстрый медленный ровный точный полезный свободный'),
+    bigrams: W('ст но то на ен ов ни ра во ко ал ел ер ро ли ка ом ос по ог ат ит ия ль ть ед ар ин от да за ск пр тр гд ещ чт шь жи ць'),
+    trigrams: W('при что про ние ого ств ост ени ать ить ься ция ств тор ова ель ник ост ова ждн'),
+    phrases: [
+      'я приду чуть позже, не жди меня у входа.',
+      'давай встретимся в семь у старого моста.',
+      'надо купить хлеб, молоко и немного сыра.',
+      'сегодня весь день идет тихий теплый дождь.',
+      'позвони мне, когда будешь ближе к дому.',
+      'я поставлю чайник, а ты открой окно.',
+      'мы вышли из дома рано и успели на поезд.',
+      'эта книга лежала на столе у окна.',
+      'он сказал, что вернется через два дня.',
+      'в комнате пахло кофе и свежим хлебом.',
+      'спасибо, что дождался меня на углу.',
+      'нам нужно время, чтобы все спокойно решить.',
+      'я помню этот город совсем другим.',
+      'она читала письмо и тихо улыбалась.',
+      'не торопись: точность важнее скорости.',
+      'руки лежат ровно, спина прямая, взгляд на текст.',
+      'каждый палец знает свою клавишу и свой ряд.',
+      'сначала точно, потом быстро - иначе никак.',
+      'короткая разминка утром дает ровный ритм.',
+      'я учусь печатать, не глядя на клавиатуру.',
+      'десять минут в день меняют привычку за месяц.',
+      'ошибка - это просто место, где нужно повторить.',
+      'мы договорились встретиться в субботу утром.',
+      'за окном шумел ветер и качал старые ели.',
+      'он налил чай и сел ближе к лампе.',
+      'мне нравится тишина раннего утра.',
+      'она положила ключи на полку у двери.',
+      'в парке было пусто, только птицы и снег.',
+      'я напишу тебе, как только все узнаю.',
+      'это простое дело, но оно требует внимания.',
+      'дорога заняла три часа, зато без пробок.',
+      'давай сделаем паузу и выпьем кофе.',
+      'он долго искал нужное слово и нашел его.',
+      'свет в окне горел почти до самого утра.',
+      'мы говорили обо всем и ни о чем.',
+      'лето прошло быстро, как один долгий день.',
+      'в тетради остался ровный ряд цифр: 1, 2, 3, 4, 5.',
+      'цена выросла на 15 процентов за год.',
+      'встреча в 9:30, не опаздывай, пожалуйста.',
+      'номер дома 27, квартира 108, второй подъезд.'
+    ],
+    quotes: [
+      'мороз и солнце; день чудесный!',
+      'я помню чудное мгновенье: передо мной явилась ты.',
+      'учись, мой сын: наука сокращает нам опыты быстротекущей жизни.',
+      'краткость - сестра таланта.',
+      'в человеке все должно быть прекрасно: и лицо, и одежда, и душа, и мысли.',
+      'все счастливые семьи похожи друг на друга.',
+      'редкая птица долетит до середины Днепра.',
+      'нет ничего сильнее слова, сказанного вовремя.',
+      'умный человек не тот, кто много знает, а тот, кто знает нужное.',
+      'жизнь дается один раз, и хочется провести ее бодро, осмысленно, красиво.',
+      'тот, кто хочет видеть результаты своего труда немедленно, идет в сапожники.',
+      'у сильного всегда бессильный виноват.',
+      'а вы, друзья, как ни садитесь, все в музыканты не годитесь.',
+      'беда, коль пироги начнет печи сапожник.',
+      'счастливые часов не наблюдают.',
+      'служить бы рад, прислуживаться тошно.',
+      'и дым отечества нам сладок и приятен.',
+      'нам не дано предугадать, как слово наше отзовется.',
+      'умом Россию не понять, аршином общим не измерить.',
+      'люблю отчизну я, но странною любовью.',
+      'выхожу один я на дорогу; сквозь туман кремнистый путь блестит.',
+      'что пройдет, то будет мило.',
+      'тише едешь - дальше будешь.',
+      'терпение и труд все перетрут.'
+    ]
+  },
+  en: {
+    rows: { home:'asdfghjkl;', top:'qwertyuiop[]', bottom:'zxcvbnm,./' },
+    words3: W('the and you for are but not all can had her was one our out day get has him his how its may new now old see two way who did let put say she too use why big far few job key lot own run top win yes yet'),
+    words5: W('about after again along being below could every first found great house large learn light might never other place point right small sound still their there these thing think three water where which while world would write young above among asked bring clear every front heard horse large least money month night often order paper party plant point quick quiet reach ready river round sense sight small sorry speed start table taken thank water watch white whole women words young'),
+    words8: W('attention practice accuracy keyboard progress exercise sentence movement patience position shoulder language together business computer continue describe distance evening familiar happened interest material mountain national possible question remember sentence separate specific strength suddenly together whatever whenever wherever'),
+    bigrams: W('th he in er an re on at en nd ti es or te of ed is it al ar st to nt ng se ha as ou io le ve co me de hi ri ro ic ne ea ra ce li ch ll be ma si om ur'),
+    trigrams: W('the and ing ion tio ent ati for her ter hat tha ere ate his con res ver all ons nce men'),
+    phrases: [
+      'i will be there a little later, please wait for me.',
+      'let us meet at seven by the old bridge.',
+      'we need bread, milk and a bit of cheese.',
+      'it has been raining quietly all day long.',
+      'call me when you are closer to the house.',
+      'i will put the kettle on, you open the window.',
+      'we left home early and caught the first train.',
+      'that book was lying on the table by the window.',
+      'he said he would come back in two days.',
+      'the room smelled of coffee and fresh bread.',
+      'thank you for waiting for me at the corner.',
+      'we need time to settle this calmly.',
+      'i remember this city as a very different place.',
+      'she read the letter and smiled quietly.',
+      'do not rush: accuracy matters more than speed.',
+      'hands level, back straight, eyes on the text.',
+      'every finger knows its own key and its own row.',
+      'slow and correct first, fast and correct later.',
+      'a short warm up in the morning sets a steady rhythm.',
+      'i am learning to type without looking at the keys.',
+      'ten minutes a day changes a habit in a month.',
+      'a mistake is simply a place to practise again.',
+      'we agreed to meet on saturday morning.',
+      'the wind outside was shaking the old trees.',
+      'he poured the tea and sat closer to the lamp.',
+      'i like the silence of the early morning.',
+      'she left the keys on the shelf by the door.',
+      'the park was empty, only birds and snow.',
+      'i will write to you as soon as i know more.',
+      'it is a simple thing, but it needs attention.',
+      'the drive took three hours with no traffic at all.',
+      'let us take a break and have some coffee.',
+      'he looked for the right word and found it.',
+      'the light in the window burned until morning.',
+      'we talked about everything and nothing at all.',
+      'the summer passed quickly, like a single day.',
+      'a neat row of numbers stayed in the notebook: 1, 2, 3, 4, 5.',
+      'the price went up by 15 percent in a year.',
+      'the meeting is at 9:30, please do not be late.',
+      'house number 27, flat 108, second entrance.'
+    ],
+    quotes: [
+      'all the world is a stage, and all the men and women merely players.',
+      'i went to the woods because i wished to live deliberately.',
+      'it is a truth universally acknowledged that a single man needs a wife.',
+      'the secret of getting ahead is getting started.',
+      'it was the best of times, it was the worst of times.',
+      'call me ishmael.',
+      'to be, or not to be: that is the question.',
+      'we are such stuff as dreams are made on.',
+      'there is nothing either good or bad, but thinking makes it so.',
+      'the fault is not in our stars, but in ourselves.',
+      'a man who dares to waste one hour of time has not discovered life.',
+      'simplicity, patience, compassion: these three are your greatest treasures.',
+      'the journey of a thousand miles begins with a single step.',
+      'nothing in life is to be feared, it is only to be understood.',
+      'i have not failed, i have found ten thousand ways that will not work.',
+      'genius is one percent inspiration and ninety nine percent perspiration.',
+      'what we think, we become.',
+      'the only way out is through.',
+      'knowledge speaks, but wisdom listens.',
+      'well done is better than well said.',
+      'lost time is never found again.',
+      'early to bed and early to rise makes a man healthy and wise.',
+      'in the middle of difficulty lies opportunity.',
+      'the best way out is always through.'
+    ]
+  }
+};
+
+/* ==================================================================
+   LAYOUT HELPERS
+   ================================================================== */
+function layoutName(lang){ return lang === 'en' ? 'en' : DB.settings.rulayout; }
+function activeLayout(lang){
+  var name = layoutName(lang), base = LAYOUT[name], learned = DB.learned[name] || {}, out = {};
+  Object.keys(base).forEach(function(code){ out[code] = base[code].slice(); });
+  Object.keys(learned).forEach(function(code){
+    if (!out[code]) out[code] = ['',''];
+    if (learned[code][0]) out[code][0] = learned[code][0];
+    if (learned[code][1]) out[code][1] = learned[code][1];
+  });
+  return out;
+}
+function charMap(lang){
+  var name = layoutName(lang), base = LAYOUT[name], learned = DB.learned[name] || {}, m = {};
+  Object.keys(base).forEach(function(code){
+    var b = base[code][0], s = base[code][1];
+    if (b && !m[b]) m[b] = { code:code, shift:false };
+    if (s && !m[s]) m[s] = { code:code, shift:true };
+  });
+  /* выученное на живой клавиатуре всегда главнее предустановки */
+  Object.keys(learned).forEach(function(code){
+    [0,1].forEach(function(i){
+      var ch = learned[code][i];
+      if (ch) m[ch] = { code:code, shift: i === 1 };
+    });
+  });
+  return m;
+}
+function typableSet(lang){
+  var m = charMap(lang), s = {};
+  Object.keys(m).forEach(function(c){ s[c] = 1; });
+  s[' '] = 1;
+  return s;
+}
+function sanitize(txt, lang){
+  var ok = typableSet(lang), out = '';
+  txt = txt.replace(/[—–]/g,'-').replace(/[«»“”„]/g,'"')
+           .replace(/[‘’]/g,"'").replace(/…/g,'...').replace(/ /g,' ')
+           .replace(/[\r\n\t]+/g,' ').replace(/ {2,}/g,' ');
+  for (var i=0;i<txt.length;i++){ if (ok[txt[i]]) out += txt[i]; }
+  return out.trim();
+}
+function learnKey(lang, code, shift, ch){
+  var name = layoutName(lang);
+  if (!DB.learned[name]) DB.learned[name] = {};
+  var cur = DB.learned[name][code] || ['',''];
+  var i = shift ? 1 : 0;
+  var lay = LAYOUT[name][code];
+  if (lay && lay[i] === ch) return false;          /* совпало с предустановкой */
+  if (cur[i] === ch) return false;
+  cur[i] = ch; DB.learned[name][code] = cur; saveDB();
+  return true;
+}
+
+/* ==================================================================
+   GENERATORS
+   ================================================================== */
+function genGroups(chars, groups, min, max){
+  var cs = chars.split(''), sizes = [], total = 0, i, bag = [];
+  for (i=0;i<groups;i++){ var s = min + Math.floor(Math.random()*(max-min+1)); sizes.push(s); total += s; }
+  while (bag.length < total) bag = bag.concat(shuffled(cs));
+  bag = bag.slice(0,total);
+  for (i=1;i<bag.length;i++){
+    if (bag[i] === bag[i-1]){
+      for (var j=i+1;j<bag.length;j++){
+        if (bag[j] !== bag[i-1] && (j+1 >= bag.length || bag[j+1] !== bag[i])){
+          var t = bag[i]; bag[i] = bag[j]; bag[j] = t; break;
+        }
+      }
+    }
+  }
+  var out = [], p = 0;
+  for (i=0;i<groups;i++){ out.push(bag.slice(p, p+sizes[i]).join('')); p += sizes[i]; }
+  return out.join(' ');
+}
+function genAlt(left, right, groups){
+  var out = [], i, g;
+  for (g=0; g<groups; g++){
+    var w = '';
+    for (i=0;i<4;i++) w += pick(left.split('')) + pick(right.split(''));
+    out.push(w);
+  }
+  return out.join(' ');
+}
+function genWords(list, n){
+  var out = [], prev = '';
+  while (out.length < n){
+    var w = pick(list);
+    if (w === prev) continue;
+    out.push(w); prev = w;
+  }
+  return out.join(' ');
+}
+function genCaps(list, n){
+  var out = [];
+  for (var i=0;i<n;i++){
+    var w = pick(list);
+    out.push(w.charAt(0).toUpperCase() + w.slice(1));
+  }
+  return out.join(' ');
+}
+function genCombos(list, n, per){
+  var out = [];
+  for (var i=0;i<n;i++){
+    var w = '';
+    for (var k=0;k<per;k++) w += pick(list);
+    out.push(w);
+  }
+  return out.join(' ');
+}
+function genBigramMix(lang, bis, n){
+  var words = CORPUS[lang].words5.concat(CORPUS[lang].words3), out = [];
+  for (var i=0;i<n;i++){
+    if (i % 3 === 2){
+      var b = pick(bis);
+      var hit = words.filter(function(w){ return w.indexOf(b) >= 0; });
+      out.push(hit.length ? pick(hit) : pick(bis) + pick(bis));
+    } else {
+      out.push(pick(bis) + pick(bis));
+    }
+  }
+  return out.join(' ');
+}
+function genDigits(chars, groups){
+  var out = [];
+  for (var i=0;i<groups;i++){
+    var n = 3 + Math.floor(Math.random()*3), w = '', prev = '';
+    for (var k=0;k<n;k++){
+      var c = pick(chars.split(''));
+      if (c === prev && chars.length > 1){ k--; continue; }
+      w += c; prev = c;
+    }
+    out.push(w);
+  }
+  return out.join(' ');
+}
+function genNumbersInText(lang, n){
+  var words = CORPUS[lang].words5, out = [];
+  for (var i=0;i<n;i++){
+    out.push(pick(words));
+    out.push(String(2 + Math.floor(Math.random()*998)));
+  }
+  return out.join(' ');
+}
+function genPunct(lang, marks, n){
+  var src = CORPUS[lang].words3.concat(CORPUS[lang].words5), out = [], mi = 0;
+  for (var i=0;i<n;i++){
+    var w = pick(src), m = marks[mi++ % marks.length];
+    if (m === '(') out.push('(' + w + ')');
+    else if (m === '"') out.push('"' + w + '"');
+    else if (m === '-') out.push(w + ' - ' + pick(src));
+    else out.push(w + m);
+  }
+  return out.join(' ');
+}
+function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+function genSentences(lang, source, minLen){
+  var pool = shuffled(CORPUS[lang][source]), out = [], i = 0;
+  var text = '';
+  while (text.length < minLen && i < pool.length * 3){
+    var s = cap(pool[i % pool.length]); i++;
+    out.push(s); text = out.join(' ');
+  }
+  return text;
+}
+function genTimed(lang){
+  var w = CORPUS[lang].words5.concat(CORPUS[lang].words3, CORPUS[lang].words8);
+  return genWords(w, 60);
+}
+
+/* ==================================================================
+   COURSE
+   ================================================================== */
+var STAGES_RU = ['Основной ряд','Верхний ряд','Нижний ряд','Все пальцы','Буквосочетания','Слова','Заглавные','Цифры','Пунктуация','Предложения'];
+var SETS = {
+  ru: {
+    home:['ао','вл','ыд','фж','пр','фывапролджэ'],
+    top:['кенг','уш','цщ','йз','хъ','йцукенгшщзхъ'],
+    bottom:['мить','сб','чю','я','ячсмитьбю'],
+    all:'фывапролджэйцукенгшщзхъячсмитьбю',
+    left:'фывапрйцукеячсми', right:'ролджэнгшщзхътьбю',
+    pinky:'фжйзхъяэщ'
+  },
+  en: {
+    home:['fj','dk','sl','a;','gh','asdfghjkl;'],
+    top:['rtyu','ei','wo','qp','[]','qwertyuiop[]'],
+    bottom:['vbnm','c,','x.','z/','zxcvbnm,./'],
+    all:'asdfghjkl;qwertyuiop[]zxcvbnm,./',
+    left:'asdfgqwertzxcvb', right:'hjkl;yuiop[]nm,./',
+    pinky:'aq;zp[]/'
+  }
+};
+var FINGER_TITLES = {
+  ru:['Указательные','Средние','Безымянные','Мизинцы','Растяжка указательных','Весь ряд'],
+  en:['Указательные','Средние','Безымянные','Мизинцы','Растяжка указательных','Весь ряд']
+};
+
+function buildCourse(lang){
+  var S = SETS[lang], C = CORPUS[lang], L = [], n = 0;
+  function add(stage, title, hint, target, make){
+    L.push({ id: lang + '-' + (++n), num:n, stage:stage, title:title, hint:hint, target:target, make:make });
+  }
+  var t1 = {acc:96, cpm:60}, t2 = {acc:95, cpm:80}, t3 = {acc:95, cpm:100}, t4 = {acc:94, cpm:100}, t5 = {acc:95, cpm:115};
+
+  /* 1. основной ряд */
+  S.home.forEach(function(set, i){
+    var acc = S.home.slice(0, i+1).join('');
+    add(0, FINGER_TITLES[lang][i] + ': ' + set.split('').join(' '), i === 5 ? acc : set, t1,
+      function(){ return genGroups(i === 5 ? S.home[5] : acc, 14, 3, 5); });
+  });
+  /* 2. верхний ряд */
+  S.top.forEach(function(set, i){
+    var acc = S.top.slice(0, i+1).join('');
+    add(1, (i === 4 ? 'Край ряда' : FINGER_TITLES[lang][i]) + ': ' + set.split('').join(' '),
+      i === 5 ? S.top[5] : acc, t1,
+      function(){ return i === 5 ? genGroups(S.top[5] + S.home[5], 14, 3, 5) : genGroups(acc, 14, 3, 5); });
+  });
+  /* 3. нижний ряд */
+  S.bottom.forEach(function(set, i){
+    var acc = S.bottom.slice(0, i+1).join('');
+    add(2, (i === 4 ? 'Нижний и основной' : FINGER_TITLES[lang][i]) + ': ' + set.split('').join(' '),
+      i === 4 ? S.bottom[4] : acc, t1,
+      function(){ return i === 4 ? genGroups(S.bottom[4] + S.home[5], 14, 3, 5) : genGroups(acc, 14, 3, 5); });
+  });
+  /* 4. все пальцы */
+  add(3, 'Три ряда вместе', S.all, t2, function(){ return genGroups(S.all, 14, 3, 5); });
+  add(3, 'Чередование рук', S.left + ' / ' + S.right, t2, function(){ return genAlt(S.left, S.right, 12); });
+  add(3, 'Мизинцы под нагрузкой', S.pinky, t2, function(){ return genGroups(S.pinky, 14, 3, 4); });
+  add(3, 'Весь алфавит', S.all, t2, function(){ return genGroups(S.all, 16, 4, 6); });
+  /* 5. буквосочетания */
+  add(4, 'Частые пары', C.bigrams.slice(0,12).join(' '), t3, function(){ return genCombos(C.bigrams.slice(0,12), 16, 2); });
+  add(4, 'Пары и слова', C.bigrams.slice(0,20).join(' '), t3, function(){ return genBigramMix(lang, C.bigrams.slice(0,20), 16); });
+  add(4, 'Тройки', C.trigrams.join(' '), t3, function(){ return genCombos(C.trigrams, 14, 2); });
+  add(4, 'Сложные стыки', C.bigrams.slice(-14).join(' '), t3, function(){ return genBigramMix(lang, C.bigrams.slice(-14), 16); });
+  /* 6. слова */
+  add(5, 'Короткие слова', '', t3, function(){ return genWords(C.words3, 22); });
+  add(5, 'Средние слова', '', t3, function(){ return genWords(C.words5, 18); });
+  add(5, 'Длинные слова', '', t3, function(){ return genWords(C.words8, 14); });
+  add(5, 'Смешанные слова', '', t3, function(){ return genWords(C.words3.concat(C.words5, C.words8), 20); });
+  /* 7. заглавные */
+  add(6, 'Shift и заглавные', 'Shift', t4, function(){ return genCaps(C.words5, 16); });
+  add(6, 'Начало предложений', 'Shift', t4, function(){ return genSentences(lang, 'phrases', 110); });
+  /* 8. цифры */
+  add(7, 'Указательные: 4 5 6 7', '4567', t4, function(){ return genDigits('4567', 14); });
+  add(7, 'Средние и безымянные: 3 8 2 9', '2389', t4, function(){ return genDigits('2389', 14); });
+  add(7, 'Мизинцы: 1 0', '10', t4, function(){ return genDigits('1024', 14); });
+  add(7, 'Числа в тексте', '0123456789', t4, function(){ return genNumbersInText(lang, 12); });
+  /* 9. пунктуация */
+  add(8, 'Точка и запятая', '. ,', t4, function(){ return genPunct(lang, ['.',','], 16); });
+  add(8, 'Вопрос и восклицание', '? !', t4, function(){ return genPunct(lang, ['?','!'], 16); });
+  add(8, 'Двоеточие, тире, кавычки', ': ; - " ( )', t4, function(){ return genPunct(lang, [':',';','-','"','('], 14); });
+  /* 10. предложения */
+  add(9, 'Короткие фразы', '', t5, function(){ return genSentences(lang, 'phrases', 120); });
+  add(9, 'Фразы с пунктуацией', '', t5, function(){ return genSentences(lang, 'phrases', 200); });
+  add(9, 'Цитаты', '', t5, function(){ return genSentences(lang, 'quotes', 140); });
+  add(9, 'Марафон', '', t5, function(){ return genSentences(lang, 'quotes', 320); });
+  return L;
+}
+var COURSE = { ru: null, en: null };
+function course(lang){
+  if (!COURSE[lang]) COURSE[lang] = buildCourse(lang);
+  return COURSE[lang];
+}
+function lessonById(id){
+  var lang = id.split('-')[0], list = course(lang);
+  for (var i=0;i<list.length;i++) if (list[i].id === id) return list[i];
+  return null;
+}
+function lessonOpen(lang, idx){
+  if (idx === 0) return true;
+  var list = course(lang), prev = list[idx-1], p = DB.progress[lang][prev.id];
+  return !!(p && (p.passed || p.tries >= 5));
+}
+
+/* ==================================================================
+   WEAK SPOTS
+   ================================================================== */
+function weakKeys(lang, k){
+  var st = DB.keys[lang] || {}, rows = [];
+  Object.keys(st).forEach(function(ch){
+    var s = st[ch];
+    if (!s || s.n < 5 || ch === ' ') return;
+    var errRate = s.e / s.n, lat = s.n > s.e ? s.t / Math.max(1, s.n - s.e) : 600;
+    rows.push({ ch:ch, score: errRate * 1000 + lat / 10, err:errRate, lat:lat, n:s.n });
+  });
+  rows.sort(function(a,b){ return b.score - a.score; });
+  return rows.slice(0, k || 8);
+}
+function weakBigrams(lang, k){
+  var st = DB.bi[lang] || {}, rows = [];
+  Object.keys(st).forEach(function(b){
+    var s = st[b];
+    if (!s || s.n < 4) return;
+    var lat = s.n > s.e ? s.t / Math.max(1, s.n - s.e) : 600;
+    rows.push({ b:b, score: (s.e / s.n) * 1000 + lat / 10 });
+  });
+  rows.sort(function(a,b){ return b.score - a.score; });
+  return rows.slice(0, k || 6);
+}
+function genWeak(lang){
+  var ks = weakKeys(lang, 8).map(function(r){ return r.ch; });
+  var bs = weakBigrams(lang, 6).map(function(r){ return r.b; });
+  var parts = [];
+  if (ks.length >= 2) parts.push(genGroups(ks.join(''), 10, 3, 5));
+  if (bs.length >= 2) parts.push(genCombos(bs, 8, 2));
+  if (!parts.length) return null;
+  var words = CORPUS[lang].words5.filter(function(w){
+    for (var i=0;i<ks.length;i++) if (w.indexOf(ks[i]) >= 0) return true;
+    return false;
+  });
+  if (words.length > 3) parts.push(genWords(words, 10));
+  return parts.join(' ');
+}
+
+/* ==================================================================
+   ENGINE
+   ================================================================== */
+var T = null, SCREEN = 'home', LANG = 'ru', TICK = null, AC = null;
+
+function beep(ok){
+  if (!DB.settings.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.value = ok ? 880 : 180;
+    g.gain.value = 0.035;
+    o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + 0.035);
+  } catch(e){}
+}
+function recordKey(lang, ch, ok, dt){
+  var st = DB.keys[lang];
+  var s = st[ch] || (st[ch] = { n:0, e:0, t:0 });
+  s.n++;
+  if (ok) s.t += dt; else s.e++;
+}
+function recordBi(lang, b, ok, dt){
+  if (/\s/.test(b)) return;
+  var st = DB.bi[lang];
+  var s = st[b] || (st[b] = { n:0, e:0, t:0 });
+  s.n++;
+  if (ok) s.t += dt; else s.e++;
+}
+
+function startSession(spec){
+  var text = sanitize(spec.text, spec.lang);
+  if (!text){ toast('Нечего печатать'); return; }
+  T = {
+    lang: spec.lang, kind: spec.kind, id: spec.id || null,
+    title: spec.title, sub: spec.sub || '', target: spec.target || null,
+    timed: spec.timed || 0, source: spec.source || null,
+    chars: text.split(''), pos: 0, correct: 0, strokes: 0, errors: 0, sessErr: {},
+    started: false, startedAt: 0, lastAt: 0, endAt: 0, done: false, badAt: -1, spans: [], lineH: 0
+  };
+  show('type');
+  $('#hud-title').textContent = spec.title;
+  $('#hud-sub').textContent = spec.sub || '';
+  $('#foot-hint').textContent = spec.hint || '';
+  $('#hud-timer-wrap').hidden = !T.timed;
+  if (T.timed) $('#hud-timer').textContent = fmtTime(T.timed);
+  notice(null);
+  renderText();
+  renderKeyboard();
+  updateHUD();
+}
+function restartSession(){
+  if (!T) return;
+  var s = { lang:T.lang, kind:T.kind, id:T.id, title:T.title, sub:T.sub, target:T.target,
+            timed:T.timed, source:T.source,
+            text: T.source ? T.source() : T.chars.join('') };
+  stopTick();
+  startSession(s);
+}
+function exitSession(){
+  stopTick(); T = null; show('home');
+}
+function startTick(){
+  stopTick();
+  TICK = setInterval(function(){
+    if (!T || T.done) return;
+    if (T.timed){
+      var left = (T.endAt - performance.now()) / 1000;
+      $('#hud-timer').textContent = fmtTime(left);
+      if (left <= 0){ finish(true); return; }
+    }
+    updateHUD();
+  }, 200);
+}
+function stopTick(){ if (TICK){ clearInterval(TICK); TICK = null; } }
+
+function elapsedSec(){
+  if (!T || !T.started) return 0;
+  var end = T.done ? T.endedAt : (T.timed ? performance.now() : T.lastAt);
+  return Math.max(0.001, (end - T.startedAt) / 1000);
+}
+function metrics(){
+  var sec = elapsedSec(), min = sec / 60;
+  var cpm = T.correct && min > 0 ? T.correct / min : 0;
+  return {
+    cpm: Math.round(cpm), wpm: Math.round(cpm / 5),
+    acc: T.strokes ? T.correct / T.strokes : 1,
+    sec: sec, errors: T.errors, chars: T.correct
+  };
+}
+function updateHUD(){
+  if (!T) return;
+  var m = metrics();
+  var ready = m.sec >= 1.2 && m.chars >= 3;
+  var accPct = Math.round(m.acc * 100);
+  var cpmEl = $('#hud-cpm'), accEl = $('#hud-acc');
+  cpmEl.textContent = ready ? m.cpm : '—';
+  cpmEl.className = ready ? speedTone(m.cpm, T.target) : '';
+  $('#hud-wpm').textContent = ready ? m.wpm : '—';
+  accEl.textContent = accPct + '%';
+  accEl.className = T.strokes ? accTone(accPct) : '';
+  $('#bar-fill').className = T.strokes ? barTone(accPct, T.target) : '';
+  var frac = T.timed
+    ? (T.started ? clamp(1 - (T.endAt - performance.now()) / (T.timed * 1000), 0, 1) : 0)
+    : T.pos / T.chars.length;
+  $('#bar-fill').style.width = frac * 100 + '%';
+}
+function notice(msg, warn){
+  var n = $('#type-notice');
+  if (!msg){ n.hidden = true; n.textContent = ''; return; }
+  n.textContent = msg;
+  n.className = 'notice' + (warn ? ' warn' : '');
+  n.hidden = false;
+}
+
+function onKey(e){
+  if (SCREEN !== 'type' || !T || T.done) return;
+  if (e.key === 'Escape'){ e.preventDefault(); exitSession(); return; }
+  if (e.key === 'Tab'){ e.preventDefault(); restartSession(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Backspace'){ e.preventDefault(); clearBad(); return; }
+  if (e.isComposing || e.key.length !== 1) return;
+  e.preventDefault();
+  typeChar(e.key, e);
+}
+function clearBad(){
+  if (T.badAt >= 0 && T.spans[T.badAt]) T.spans[T.badAt].classList.remove('hit');
+  T.badAt = -1;
+  paintKeyboard();
+}
+function typeChar(ch, e){
+  var exp = T.chars[T.pos];
+  if (exp === undefined) return;
+
+  /* не та раскладка — подсказываем, но не считаем ошибкой */
+  var expCyr = CYR.test(exp), expLat = LAT.test(exp);
+  if ((expCyr && LAT.test(ch)) || (expLat && CYR.test(ch))){
+    notice(expCyr ? 'Нужна русская раскладка — переключи через ⌃Space' : 'Нужна английская раскладка — переключи через ⌃Space', true);
+    return;
+  }
+  /* Caps Lock — тоже не ошибка, а предупреждение */
+  if (ch !== exp && ch.toLowerCase() === exp && e && e.getModifierState && e.getModifierState('CapsLock')){
+    notice('Включён Caps Lock', true);
+    return;
+  }
+  if (!$('#type-notice').hidden) notice(null);
+  /* учим реальную раскладку только по чистому нажатию в нужном языке */
+  if (e && e.code && ch !== ' ' && !(e.getModifierState && e.getModifierState('CapsLock'))){
+    var isLetter = ch.toLowerCase() !== ch.toUpperCase();
+    var caseOk = !isLetter || (e.shiftKey ? ch === ch.toUpperCase() : ch === ch.toLowerCase());
+    if (caseOk) learnKey(T.lang, e.code, e.shiftKey, ch);
+  }
+
+  var now = performance.now();
+  if (!T.started){
+    T.started = true; T.startedAt = now; T.lastAt = now;
+    if (T.timed) T.endAt = now + T.timed * 1000;
+    startTick();
+  }
+  var dt = clamp(now - T.lastAt, 0, 2500);
+  T.strokes++;
+
+  if (ch === exp){
+    recordKey(T.lang, exp, true, dt);
+    if (T.pos > 0) recordBi(T.lang, T.chars[T.pos-1] + exp, true, dt);
+    var sp = T.spans[T.pos];
+    if (sp){ sp.classList.remove('cur','hit'); sp.classList.add('done'); }
+    T.correct++; T.pos++; T.badAt = -1; T.lastAt = now;
+    beep(true);
+    if (T.pos >= T.chars.length){
+      if (T.timed) extendTimed(); else { finish(true); return; }
+    }
+    paintCaret();
+  } else {
+    T.errors++;
+    T.sessErr[exp] = (T.sessErr[exp] || 0) + 1;
+    recordKey(T.lang, exp, false, dt);
+    if (T.pos > 0) recordBi(T.lang, T.chars[T.pos-1] + exp, false, dt);
+    T.lastAt = now;
+    beep(false);
+    var cur = T.spans[T.pos];
+    if (DB.settings.strict){
+      if (cur){ cur.classList.add('hit'); T.badAt = T.pos; }
+    } else {
+      if (cur){ cur.classList.remove('cur'); cur.classList.add('bad'); }
+      T.pos++;
+      if (T.pos >= T.chars.length){
+        if (T.timed) extendTimed(); else { finish(true); return; }
+      }
+    }
+    paintCaret();
+  }
+  updateHUD();
+  saveSoon();
+}
+function extendTimed(){
+  var add = ' ' + genTimed(T.lang);
+  var txt = sanitize(add, T.lang);
+  var frag = document.createDocumentFragment();
+  appendWords(frag, txt, T.chars.length);
+  $('#text-inner').appendChild(frag);
+  T.chars = T.chars.concat(txt.split(''));
+}
+function finish(ok){
+  if (!T || T.done) return;
+  T.done = true;
+  T.endedAt = performance.now();
+  stopTick();
+  var m = metrics();
+  var passed = false;
+  if (T.target) passed = (m.acc * 100 >= T.target.acc) && (m.cpm >= T.target.cpm);
+  /* слишком короткий или нереально быстрый заход в статистику не идёт */
+  var countable = m.sec >= 1.5 && m.chars >= 5 && m.cpm <= 1500;
+  if (!countable){ renderResult(m, passed); show('result'); return; }
+  if (T.kind === 'lesson' && T.id){
+    var p = DB.progress[T.lang][T.id] || (DB.progress[T.lang][T.id] = { tries:0, bestCpm:0, bestAcc:0, passed:false });
+    p.tries++;
+    p.bestCpm = Math.max(p.bestCpm, m.cpm);
+    p.bestAcc = Math.max(p.bestAcc, Math.round(m.acc * 100));
+    if (passed) p.passed = true;
+  }
+  DB.history.push({ ts: Date.now(), lang: T.lang, kind: T.kind, id: T.id,
+    title: T.title, cpm: m.cpm, wpm: m.wpm, acc: Math.round(m.acc * 1000) / 10,
+    err: m.errors, chars: m.chars, sec: Math.round(m.sec) });
+  if (DB.history.length > 500) DB.history = DB.history.slice(-500);
+  saveDB();
+  renderResult(m, passed);
+  show('result');
+}
+var saveTimer = null;
+function saveSoon(){
+  if (saveTimer) return;
+  saveTimer = setTimeout(function(){ saveTimer = null; saveDB(); }, 1500);
+}
+
+/* ---------- отрисовка текста ---------- */
+function appendWords(parent, text, offset){
+  var words = text.split(' '), idx = offset;
+  words.forEach(function(w, wi){
+    var ws = el('span','w');
+    var full = w + (wi < words.length - 1 ? ' ' : '');
+    for (var i=0;i<full.length;i++){
+      var c = el('span','c', full[i] === ' ' ? ' ' : full[i]);
+      c.dataset.i = idx;
+      ws.appendChild(c);
+      T.spans[idx] = c;
+      idx++;
+    }
+    parent.appendChild(ws);
+  });
+}
+function renderText(){
+  var host = $('#text');
+  host.innerHTML = '';
+  var inner = el('div'); inner.id = 'text-inner';
+  host.appendChild(inner);
+  T.spans = [];
+  var frag = document.createDocumentFragment();
+  appendWords(frag, T.chars.join(''), 0);
+  inner.appendChild(frag);
+  paintCaret();
+}
+function paintCaret(){
+  var sp = T.spans[T.pos];
+  if (!sp) return;
+  if (T.curSpan && T.curSpan !== sp) T.curSpan.classList.remove('cur','hit');
+  T.curSpan = sp;
+  sp.classList.add('cur');
+  if (T.badAt === T.pos) sp.classList.add('hit'); else sp.classList.remove('hit');
+  /* держим текущую строку второй по счёту */
+  var inner = $('#text-inner');
+  if (inner){
+    if (!T.lineH) T.lineH = sp.offsetHeight || 47;
+    var off = Math.max(0, sp.offsetTop - T.lineH);
+    inner.style.transform = 'translateY(' + (-off) + 'px)';
+  }
+  paintKeyboard();
+}
+
+/* ==================================================================
+   KEYBOARD VIEW
+   ================================================================== */
+function keyLabel(lay, code, forced){
+  if (forced !== undefined && forced !== '') return { main: forced, sub: '' };
+  var pair = lay[code];
+  if (!pair) return { main:'', sub:'' };
+  var b = pair[0], s = pair[1];
+  if (code === 'Space') return { main:'', sub:'' };
+  if (b.toLowerCase() !== b.toUpperCase()){            /* буква */
+    return { main: b.toUpperCase(), sub: '' };
+  }
+  return { main: b, sub: (s && s !== b) ? s : '' };
+}
+function buildKeyboard(host, lang){
+  host.innerHTML = '';
+  var lay = activeLayout(lang), map = {};
+  KROWS.forEach(function(row){
+    var r = el('div','krow');
+    row.forEach(function(k){
+      var code = k[0], w = k[1], forced = k[2];
+      var key = el('div','key');
+      key.style.setProperty('--u', w);
+      key.dataset.code = code;
+      var f = FINGER_OF[code];
+      if (f){
+        key.style.setProperty('--hue', FINGER_BY_ID[f].hue);
+        if (f === 'th') key.style.setProperty('--fsat','var(--fthumb)');
+        key.classList.add('tint');
+        key.dataset.finger = f;
+      }
+      if (HOME_KEYS[code]) key.classList.add('home');
+      if (forced !== undefined) key.classList.add('wide');
+      var lb = keyLabel(lay, code, forced);
+      key.appendChild(el('span', null, lb.main));
+      if (lb.sub) key.appendChild(el('sub', null, lb.sub));
+      r.appendChild(key);
+      map[code] = key;
+    });
+    host.appendChild(r);
+  });
+  return map;
+}
+var KBD = {};
+function renderKeyboard(){
+  var host = $('#kbd');
+  host.hidden = !DB.settings.kbd;
+  $('#hands').hidden = !DB.settings.kbd || !DB.settings.fingers;
+  if (host.hidden){ KBD = {}; return; }
+  KBD = buildKeyboard(host, T ? T.lang : LANG);
+  var hands = $('#hands');
+  hands.innerHTML = '';
+  FINGERS.forEach(function(f){
+    if (f.id === 'th') return;
+    var s = el('span');
+    var i = el('i'); i.style.setProperty('--hue', f.hue);
+    s.appendChild(i); s.appendChild(el('span', null, f.short));
+    hands.appendChild(s);
+  });
+  paintKeyboard();
+}
+function paintKeyboard(){
+  if (!T || !DB.settings.kbd) return;
+  Object.keys(KBD).forEach(function(c){ KBD[c].classList.remove('next','zone','hit'); });
+  var exp = T.chars[T.pos];
+  if (exp === undefined) return;
+  var hit = T.badAt === T.pos;
+  var map = charMap(T.lang), info = map[exp === ' ' ? ' ' : exp];
+  if (!info) return;
+  var key = KBD[info.code];
+  if (key){
+    key.classList.add(hit ? 'hit' : 'next');
+    var f = key.dataset.finger;
+    if (f && DB.settings.fingers){
+      Object.keys(KBD).forEach(function(c){
+        if (KBD[c].dataset.finger === f && c !== info.code) KBD[c].classList.add('zone');
+      });
+    }
+  }
+  if (info.shift){
+    var left = ['KeyY','KeyU','KeyI','KeyO','KeyP','KeyH','KeyJ','KeyK','KeyL','KeyN','KeyM',
+                'Semicolon','Quote','Comma','Period','Slash','BracketLeft','BracketRight','Backslash',
+                'Digit6','Digit7','Digit8','Digit9','Digit0','Minus','Equal'].indexOf(info.code) >= 0;
+    var sk = KBD[left ? 'ShiftLeft' : 'ShiftRight'];
+    if (sk) sk.classList.add('next');
+  }
+}
+
+/* ==================================================================
+   SCREENS
+   ================================================================== */
+var SCREENS = ['home','type','result','stats','settings','custom'];
+function show(name){
+  SCREEN = name;
+  SCREENS.forEach(function(s){ $('#screen-' + s).hidden = (s !== name); });
+  var navMap = { home:'home', stats:'stats', settings:'settings' };
+  document.querySelectorAll('nav button').forEach(function(b){
+    b.setAttribute('aria-current', navMap[name] === b.dataset.go ? 'true' : 'false');
+  });
+  if (name === 'home') renderHome();
+  if (name === 'stats') renderStats();
+  if (name === 'settings') renderSettings();
+  if (name === 'custom') renderCustom();
+  window.scrollTo(0, 0);
+}
+
+function startLesson(lesson){
+  startSession({
+    lang: lesson.id.split('-')[0], kind:'lesson', id: lesson.id,
+    title: 'Урок ' + lesson.num + ' · ' + lesson.title,
+    sub: STAGES_RU[lesson.stage],
+    hint: lesson.target ? ('цель: ' + lesson.target.cpm + ' зн/мин, ' + lesson.target.acc + '%') : '',
+    target: lesson.target, source: lesson.make, text: lesson.make()
+  });
+}
+function startMode(m){
+  var txt = m.make();
+  if (!txt){ toast(m.empty || 'Пока недостаточно данных'); return; }
+  startSession({ lang: LANG, kind:'mode', id: m.key, title: m.title, sub:'Свободный режим',
+    timed: m.timed || 0, source: m.make, text: txt, hint: m.hint || '' });
+}
+
+function renderHome(){
+  var host = $('#screen-home');
+  host.innerHTML = '';
+  var list = course(LANG), prog = DB.progress[LANG];
+  var passed = list.filter(function(l){ return prog[l.id] && prog[l.id].passed; }).length;
+
+  if (!STORAGE_OK){
+    var warn = el('div','notice warn');
+    warn.style.marginBottom = '22px';
+    warn.textContent = 'Этот браузер не сохраняет прогресс, когда файл открыт напрямую. Запусти start.command из папки тренажёра — он откроет то же приложение по локальному адресу, и прогресс будет сохраняться.';
+    host.appendChild(warn);
+  }
+  var h = el('h1', null, LANG === 'ru' ? 'Русская раскладка' : 'Английская раскладка');
+  host.appendChild(h);
+  host.appendChild(el('p','sub', 'Слепая печать десятью пальцами. Пройдено ' + passed + ' ' +
+    plural(passed, 'урок', 'урока', 'уроков') + ' из ' + list.length + '.'));
+
+  /* сводка */
+  var hist = DB.history.filter(function(x){ return x.lang === LANG; });
+  var best = hist.reduce(function(a,x){ return Math.max(a, x.cpm); }, 0);
+  var last10 = hist.slice(-10);
+  var avgAcc = last10.length ? Math.round(last10.reduce(function(a,x){ return a + x.acc; }, 0) / last10.length) : 0;
+  var sum = el('div','summary');
+  [[best || '—', 'лучшая скорость, зн/мин', ''],
+   [Math.round(best/5) || '—', 'лучшая, wpm', ''],
+   [(avgAcc ? avgAcc + '%' : '—'), 'точность за 10 заходов', avgAcc ? accTone(avgAcc) : ''],
+   [passed + ' / ' + list.length, 'пройдено уроков', passed ? 'v-ok' : '']]
+   .forEach(function(p){
+     var d = el('div');
+     var b = el('b', null, String(p[0]));
+     if (p[2]) b.className = p[2];
+     d.appendChild(b); d.appendChild(el('span', null, p[1])); sum.appendChild(d);
+   });
+  host.appendChild(el('h2', null, 'Сводка'));
+  host.appendChild(sum);
+
+  /* режимы */
+  host.appendChild(el('h2', null, 'Свободные режимы'));
+  var tiles = el('div','tiles');
+  modes().forEach(function(m){
+    var b = el('button','tile');
+    b.appendChild(el('b', null, m.title));
+    b.appendChild(el('span', null, m.desc));
+    b.onclick = function(){ m.go ? m.go() : startMode(m); };
+    tiles.appendChild(b);
+  });
+  host.appendChild(tiles);
+
+  /* курс */
+  host.appendChild(el('h2', null, 'Курс'));
+  var byStage = {};
+  list.forEach(function(l, i){ (byStage[l.stage] = byStage[l.stage] || []).push({ l:l, i:i }); });
+  /* первый открытый и ещё не взятый урок — «дальше» */
+  var nowIdx = -1;
+  for (var ni=0; ni<list.length; ni++){
+    var pp = prog[list[ni].id];
+    if (!(pp && pp.passed) && lessonOpen(LANG, ni)){ nowIdx = ni; break; }
+  }
+  Object.keys(byStage).forEach(function(st){
+    var items = byStage[st];
+    var doneN = items.filter(function(x){ return prog[x.l.id] && prog[x.l.id].passed; }).length;
+    var box = el('div','stage');
+    var hh = el('div','stage-h');
+    hh.appendChild(el('b', null, (Number(st)+1) + '. ' + STAGES_RU[st]));
+    var cnt = el('i', null, doneN + ' из ' + items.length);
+    if (doneN === items.length) cnt.className = 'full';
+    hh.appendChild(cnt);
+    box.appendChild(hh);
+    var bar = el('div','stage-bar');
+    var fill = el('i');
+    fill.style.width = (doneN / items.length * 100) + '%';
+    bar.appendChild(fill);
+    box.appendChild(bar);
+
+    var ul = el('div','lessons');
+    items.forEach(function(x){
+      var l = x.l, p = prog[l.id], open = lessonOpen(LANG, x.i);
+      var passed = !!(p && p.passed), tried = !!(p && p.tries && !passed), isNow = x.i === nowIdx;
+      var state = passed ? 'pass' : (!open ? 'lock' : (isNow ? 'now' : (tried ? 'tried' : '')));
+      var row = el('button','lesson' + (state ? ' ' + state : ''));
+      row.disabled = !open;
+
+      var badge = el('div','badge ' + (passed ? 'pass' : (!open ? 'lock' : (isNow ? 'now' : (tried ? 'tried' : 'open')))));
+      if (passed) badge.textContent = '✓';
+      else if (!open) badge.innerHTML = LOCK_SVG;
+      else badge.textContent = String(l.num);
+      row.appendChild(badge);
+
+      var t = el('span','t', l.title);
+      if (l.hint && l.title.indexOf(':') < 0) t.appendChild(el('em', null, l.hint.length > 26 ? l.hint.slice(0,26) + '…' : l.hint));
+      if (isNow) t.appendChild(el('span','tag','дальше'));
+      row.appendChild(t);
+
+      var r = el('span','r');
+      if (p && p.tries){
+        var b1 = el('b', null, p.bestCpm + ' зн/мин');
+        b1.className = passed ? 'v-ok' : 'v-warn';
+        r.appendChild(b1);
+        var b2 = el('b', null, ' · ' + p.bestAcc + '%');
+        b2.className = passed ? 'v-ok' : accTone(p.bestAcc);
+        r.appendChild(b2);
+      } else if (!open){
+        r.textContent = 'закрыт';
+      } else {
+        r.textContent = 'цель ' + l.target.cpm + ' зн/мин';
+      }
+      row.appendChild(r);
+      row.onclick = function(){ if (open) startLesson(l); };
+      ul.appendChild(row);
+    });
+    box.appendChild(ul);
+    host.appendChild(box);
+  });
+}
+
+function modes(){
+  var C = CORPUS[LANG], S = SETS[LANG];
+  return [
+    { key:'chars', title:'Отдельные символы', desc:'все три ряда, случайные блоки',
+      make:function(){ return genGroups(S.all, 16, 3, 5); } },
+    { key:'fingers', title:'Все пальцы', desc:'чередование рук и мизинцы',
+      make:function(){ return genAlt(S.left, S.right, 8) + ' ' + genGroups(S.pinky, 8, 3, 4); } },
+    { key:'bigrams', title:'Буквосочетания', desc:'частые пары и тройки',
+      make:function(){ return genBigramMix(LANG, C.bigrams, 10) + ' ' + genCombos(C.trigrams, 8, 2); } },
+    { key:'words', title:'Слова', desc:'частотные слова языка',
+      make:function(){ return genWords(C.words3.concat(C.words5, C.words8), 22); } },
+    { key:'phrases', title:'Предложения', desc:'бытовые фразы с пунктуацией',
+      make:function(){ return genSentences(LANG, 'phrases', 220); } },
+    { key:'quotes', title:'Цитаты', desc:'классика, длинные строки',
+      make:function(){ return genSentences(LANG, 'quotes', 200); } },
+    { key:'weak', title:'Слабые места', desc:'дотренировка по твоей статистике',
+      empty:'Нужно ещё немного статистики — пройди пару уроков',
+      make:function(){ return genWeak(LANG); } },
+    { key:'t60', title:'Тест · 1 минута', desc:'замер скорости', timed:60,
+      make:function(){ return genTimed(LANG); } },
+    { key:'t120', title:'Тест · 2 минуты', desc:'замер на выносливость', timed:120,
+      make:function(){ return genTimed(LANG); } },
+    { key:'t300', title:'Тест · 5 минут', desc:'длинный замер', timed:300,
+      make:function(){ return genTimed(LANG); } },
+    { key:'custom', title:'Свой текст', desc:'вставить и печатать', go:function(){ show('custom'); } }
+  ];
+}
+
+/* ---------- результат ---------- */
+function renderResult(m, passed){
+  var host = $('#screen-result');
+  host.innerHTML = '';
+  var accPct = Math.round(m.acc * 1000) / 10;
+  var h1 = el('h1', null, m.cpm + ' зн/мин');
+  if (T.target) h1.className = passed ? 'v-ok' : speedTone(m.cpm, T.target);
+  host.appendChild(h1);
+  var v = el('p','verdict' + (T.target ? (passed ? ' pass' : ' fail') : ''));
+  if (T.target){
+    if (passed){
+      v.textContent = '✓ Цель взята: ' + T.target.cpm + ' зн/мин и ' + T.target.acc + '% точности.';
+    } else {
+      var miss = [];
+      if (m.cpm < T.target.cpm) miss.push('скорость ' + m.cpm + ' из ' + T.target.cpm + ' зн/мин');
+      if (accPct < T.target.acc) miss.push('точность ' + accPct + '% из ' + T.target.acc + '%');
+      v.textContent = 'Не хватило: ' + miss.join(', ') + '.';
+    }
+  } else {
+    v.textContent = T.title;
+  }
+  host.appendChild(v);
+  host.appendChild(el('p','sub', T.title + (T.sub ? ' · ' + T.sub : '')));
+
+  var grid = el('div','res');
+  [[m.cpm, 'зн/мин', speedTone(m.cpm, T.target)],
+   [m.wpm, 'wpm', ''],
+   [accPct + '%', 'точность', accTone(accPct)],
+   [m.errors, plural(m.errors, 'ошибка', 'ошибки', 'ошибок'), m.errors === 0 ? 'v-ok' : accTone(accPct)],
+   [m.chars, plural(m.chars, 'знак', 'знака', 'знаков'), ''],
+   [fmtTime(m.sec), 'время', '']].forEach(function(p){
+    var d = el('div');
+    var b = el('b', null, String(p[0]));
+    if (p[2]) b.className = p[2];
+    d.appendChild(b); d.appendChild(el('span', null, p[1])); grid.appendChild(d);
+  });
+  host.appendChild(grid);
+
+  var errs = Object.keys(T.sessErr || {}).sort(function(a,b){ return T.sessErr[b] - T.sessErr[a]; }).slice(0,10);
+  if (errs.length){
+    host.appendChild(el('h2', null, 'Где спотыкались'));
+    var chips = el('div','chips');
+    errs.forEach(function(ch){
+      var c = el('div','chip');
+      c.appendChild(el('span', null, (ch === ' ' ? 'пробел' : ch) + ' '));
+      c.appendChild(el('b', null, '×' + T.sessErr[ch]));
+      chips.appendChild(c);
+    });
+    host.appendChild(chips);
+  }
+
+  var row = el('div','row');
+  var again = el('button','btn','Ещё раз');
+  again.onclick = function(){ restartSession(); };
+  row.appendChild(again);
+
+  if (T.kind === 'lesson' && T.id){
+    var list = course(T.lang), idx = -1;
+    for (var i=0;i<list.length;i++) if (list[i].id === T.id) idx = i;
+    if (idx >= 0 && idx + 1 < list.length && lessonOpen(T.lang, idx + 1)){
+      var nx = el('button','btn sec','Следующий урок');
+      nx.onclick = function(){ startLesson(list[idx+1]); };
+      row.appendChild(nx);
+    }
+  }
+  var back = el('button','btn sec','К списку');
+  back.onclick = function(){ stopTick(); T = null; show('home'); };
+  row.appendChild(back);
+  host.appendChild(row);
+}
+
+/* ---------- статистика ---------- */
+function renderStats(){
+  var host = $('#screen-stats');
+  host.innerHTML = '';
+  host.appendChild(el('h1', null, 'Статистика'));
+  var hist = DB.history.filter(function(x){ return x.lang === LANG; });
+  host.appendChild(el('p','sub', (LANG === 'ru' ? 'Русская' : 'Английская') + ' раскладка · ' +
+    hist.length + ' ' + plural(hist.length, 'заход', 'захода', 'заходов')));
+
+  if (!hist.length){
+    host.appendChild(el('p','empty','Пока пусто. Пройди первый урок — здесь появится график, тепловая карта клавиш и слабые места.'));
+    return;
+  }
+  /* график */
+  host.appendChild(el('h2', null, 'Скорость и точность'));
+  var pts = hist.slice(-30);
+  var maxCpm = Math.max.apply(null, pts.map(function(p){ return p.cpm; })).toFixed(0);
+  maxCpm = Math.max(60, Math.ceil(maxCpm / 20) * 20);
+  var W = 900, H = 150, pad = 4;
+  function x(i){ return pts.length < 2 ? 0 : (i / (pts.length - 1)) * (W - pad*2) + pad; }
+  function yC(v){ return H - (clamp(v, 0, maxCpm) / maxCpm) * (H - 10) - 2; }
+  function yA(v){ return H - (clamp(v, 50, 100) - 50) / 50 * (H - 10) - 2; }
+  var lineC = pts.map(function(p,i){ return x(i) + ',' + yC(p.cpm); }).join(' ');
+  var lineA = pts.map(function(p,i){ return x(i) + ',' + yA(p.acc); }).join(' ');
+  var TONE = { 'v-ok':'var(--ok)', 'v-warn':'var(--warn)', 'v-err':'var(--err)' };
+  var ticks = pts.map(function(p,i){
+    var yy = yC(p.cpm), col = TONE[accTone(p.acc)];
+    return '<line x1="' + x(i) + '" y1="' + (yy-3.5) + '" x2="' + x(i) + '" y2="' + (yy+3.5) +
+      '" stroke="' + col + '" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+  }).join('');
+  var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+    '<polyline points="' + lineA + '" fill="none" stroke="var(--fg-3)" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>' +
+    '<polyline points="' + lineC + '" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+    ticks + '</svg>';
+  var wrapc = el('div','card'); wrapc.innerHTML = svg;
+  host.appendChild(wrapc);
+  var lg = el('div','legend');
+  lg.innerHTML = '<span><i style="background:var(--accent)"></i>зн/мин (шкала до ' + maxCpm + ')</span>' +
+                 '<span><i style="background:var(--fg-3)"></i>точность 50–100%</span>' +
+                 '<span><i style="background:var(--ok)"></i>засечка — точность захода: ' +
+                 '<b style="color:var(--ok)">97%+</b>, <b style="color:var(--warn)">92–97%</b>, ' +
+                 '<b style="color:var(--err)">ниже</b></span>';
+  host.appendChild(lg);
+
+  /* тепловая карта */
+  host.appendChild(el('h2', null, 'Тепловая карта ошибок'));
+  var heat = el('div','heat');
+  heat.id = 'heat';
+  host.appendChild(heat);
+  var map = buildKeyboard(heat, LANG);
+  var st = DB.keys[LANG] || {}, cm = charMap(LANG), agg = {};
+  Object.keys(st).forEach(function(ch){
+    var info = cm[ch];
+    if (!info) return;
+    var a = agg[info.code] || (agg[info.code] = { n:0, e:0 });
+    a.n += st[ch].n; a.e += st[ch].e;
+  });
+  Object.keys(agg).forEach(function(code){
+    var a = agg[code], k = map[code];
+    if (!k || a.n < 4) return;
+    var rate = a.e / a.n, pct = Math.round(rate * 100);
+    k.classList.remove('tint');
+    k.style.borderColor = 'transparent';
+    if (rate <= 0.001){
+      var g = clamp(a.n / 60, 0.25, 0.75);
+      k.style.background = 'color-mix(in srgb, var(--ok) ' + Math.round(g*100) + '%, var(--bg-2))';
+      if (g > 0.55) k.classList.add('hot');
+      k.title = 'без ошибок, ' + a.n + ' нажатий';
+    } else {
+      var alpha = clamp(rate * 4, 0.22, 1);
+      k.style.background = 'color-mix(in srgb, var(--err) ' + Math.round(alpha*100) + '%, var(--bg-2))';
+      if (alpha > 0.5) k.classList.add('hot');
+      k.title = pct + '% ошибок, ' + a.n + ' нажатий';
+    }
+  });
+  var hleg = el('div','heat-legend');
+  hleg.innerHTML = '<span><i style="background:var(--ok)"></i>без ошибок</span>' +
+                   '<span><i style="background:var(--err)"></i>чем ярче, тем чаще промах</span>' +
+                   '<span><i style="background:var(--bg-3)"></i>мало данных</span>';
+  host.appendChild(hleg);
+
+  /* таблица слабых клавиш */
+  var weak = weakKeys(LANG, 10);
+  if (weak.length){
+    host.appendChild(el('h2', null, 'Слабые клавиши'));
+    var tb = el('table');
+    tb.innerHTML = '<thead><tr><th>клавиша</th><th>нажатий</th><th>ошибок</th><th>задержка</th></tr></thead>';
+    var tbody = el('tbody');
+    weak.forEach(function(r){
+      var tr = el('tr');
+      var errPct = Math.round(r.err * 100);
+      var tone = r.err < 0.03 ? 'v-ok' : (r.err < 0.08 ? 'v-warn' : 'v-err');
+      var latTone = r.lat < 260 ? 'v-ok' : (r.lat < 450 ? 'v-warn' : 'v-err');
+      tr.innerHTML = '<td class="k">' + (r.ch === ' ' ? 'пробел' : r.ch) + '</td>' +
+        '<td>' + r.n + '</td>' +
+        '<td class="' + tone + '">' + errPct + '%</td>' +
+        '<td class="' + latTone + '">' + Math.round(r.lat) + ' мс</td>';
+      tbody.appendChild(tr);
+    });
+    tb.appendChild(tbody);
+    host.appendChild(tb);
+  }
+  /* последние заходы */
+  host.appendChild(el('h2', null, 'Последние заходы'));
+  var t2 = el('table');
+  t2.innerHTML = '<thead><tr><th>когда</th><th>упражнение</th><th>зн/мин</th><th>точность</th></tr></thead>';
+  var tb2 = el('tbody');
+  hist.slice(-10).reverse().forEach(function(x){
+    var d = new Date(x.ts);
+    var tr = el('tr');
+    tr.innerHTML = '<td>' + d.toLocaleDateString('ru-RU', {day:'numeric', month:'short'}) + ', ' +
+      d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) + '</td>' +
+      '<td style="text-align:left">' + x.title.replace(/</g,'&lt;') + '</td>' +
+      '<td>' + x.cpm + '</td>' +
+      '<td class="' + accTone(x.acc) + '">' + x.acc + '%</td>';
+    tb2.appendChild(tr);
+  });
+  t2.appendChild(tb2);
+  host.appendChild(t2);
+}
+
+/* ---------- настройки ---------- */
+var CAL = null;
+function renderSettings(){
+  var host = $('#screen-settings');
+  host.innerHTML = '';
+  host.appendChild(el('h1', null, 'Настройки'));
+  host.appendChild(el('p','sub','Всё хранится только в этом браузере, на этом компьютере.'));
+  var box = el('div','set');
+  function toggle(key, title, desc){
+    var l = document.createElement('label');
+    var d = el('div','lbl');
+    d.appendChild(el('b', null, title));
+    d.appendChild(el('span', null, desc));
+    l.appendChild(d);
+    var cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = !!DB.settings[key];
+    cb.onchange = function(){
+      DB.settings[key] = cb.checked; saveDB(); applySettings();
+      if (key === 'kbd' || key === 'fingers') renderKeyboard();
+    };
+    l.appendChild(cb);
+    box.appendChild(l);
+  }
+  toggle('strict','Строгий режим','Каретка не двигается, пока не нажата верная клавиша');
+  toggle('kbd','Схема клавиатуры','Показывать клавиатуру под текстом');
+  toggle('fingers','Раскраска по пальцам','Цветные зоны пальцев на схеме');
+  toggle('sound','Щелчки','Тихий звук на нажатие и ошибку');
+
+  function select(key, title, desc, opts){
+    var it = el('div','item');
+    var d = el('div','lbl');
+    d.appendChild(el('b', null, title));
+    d.appendChild(el('span', null, desc));
+    it.appendChild(d);
+    var s = document.createElement('select');
+    opts.forEach(function(o){
+      var op = document.createElement('option');
+      op.value = o[0]; op.textContent = o[1];
+      if (DB.settings[key] === o[0]) op.selected = true;
+      s.appendChild(op);
+    });
+    s.onchange = function(){
+      DB.settings[key] = s.value; saveDB(); applySettings();
+      if (key === 'rulayout') renderKeyboard();
+    };
+    it.appendChild(s);
+    box.appendChild(it);
+  }
+  select('theme','Тема','Светлая, тёмная или как в системе',
+    [['auto','Как в системе'],['light','Светлая'],['dark','Тёмная']]);
+  select('rulayout','Русская раскладка','У тебя в системе выбрана «Русская» (Apple)',
+    [['ru_mac','Русская (macOS)'],['ru_pc','Русская – ПК']]);
+  host.appendChild(box);
+
+  /* проверка раскладки */
+  host.appendChild(el('h2', null, 'Проверка раскладки'));
+  var cal = el('div','card');
+  if (!CAL){
+    cal.appendChild(el('p','sub','Нажми восемь знаков по очереди — приложение запомнит, на каких клавишах они реально сидят в твоей системе, и поправит схему.'));
+    var b = el('button','btn sec','Начать проверку');
+    b.style.marginTop = '12px';
+    b.onclick = function(){ CAL = { seq:['.',',','?','!',':',';','-','"'], i:0, fixed:0, wrong:null }; renderSettings(); };
+    cal.appendChild(b);
+  } else if (CAL.i < CAL.seq.length){
+    var ch = CAL.seq[CAL.i];
+    var cm = charMap(LANG), info = cm[ch];
+    var p = el('p');
+    p.innerHTML = 'Нажми <b style="font-family:var(--mono);font-size:19px">' + (ch === '"' ? '&quot;' : ch) + '</b>' +
+      ' <span class="sub">(' + (CAL.i+1) + ' из ' + CAL.seq.length + ')</span>';
+    cal.appendChild(p);
+    cal.appendChild(el('p','sub', info ? 'Ожидаем: ' + info.code.replace('Key','') + (info.shift ? ' с Shift' : '') + (LANG === 'ru' ? '. Раскладка должна быть русской.' : '') : 'Этого знака нет в текущей схеме.'));
+    if (CAL.wrong) cal.appendChild(el('p','sub','Получилось «' + CAL.wrong + '» — попробуй другую клавишу.'));
+    var st = el('button','btn sec','Прервать');
+    st.style.marginTop = '12px';
+    st.onclick = function(){ CAL = null; renderSettings(); };
+    cal.appendChild(st);
+  } else {
+    cal.appendChild(el('p', null, CAL.fixed
+      ? 'Готово. Исправлено клавиш: ' + CAL.fixed + '. Схема обновлена.'
+      : 'Готово. Схема совпала с твоей раскладкой, править нечего.'));
+    var ok = el('button','btn sec','Закрыть');
+    ok.style.marginTop = '12px';
+    ok.onclick = function(){ CAL = null; renderSettings(); };
+    cal.appendChild(ok);
+  }
+  host.appendChild(cal);
+
+  /* сброс */
+  host.appendChild(el('h2', null, 'Данные'));
+  var dz = el('div','card');
+  dz.appendChild(el('p','sub','Сброс удалит прогресс курса, статистику клавиш и историю заходов. Отменить это нельзя.'));
+  var rw = el('div','row');
+  var r1 = el('button','btn sec','Сбросить прогресс и статистику');
+  r1.classList.add('danger');
+  r1.onclick = function(){
+    if (r1.dataset.sure !== '1'){ r1.dataset.sure = '1'; r1.textContent = 'Точно сбросить? Нажми ещё раз'; return; }
+    DB = freshDB(); saveDB(); applySettings(); toast('Всё сброшено'); show('settings');
+  };
+  rw.appendChild(r1);
+  dz.appendChild(rw);
+  host.appendChild(dz);
+}
+function onCalKey(e){
+  if (!CAL || SCREEN !== 'settings' || CAL.i >= CAL.seq.length) return false;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return false;
+  e.preventDefault();
+  var want = CAL.seq[CAL.i];
+  if (e.key === want){
+    if (learnKey(LANG, e.code, e.shiftKey, e.key)) CAL.fixed++;
+    CAL.i++; CAL.wrong = null;
+  } else {
+    CAL.wrong = e.key;
+  }
+  renderSettings();
+  return true;
+}
+
+/* ---------- свой текст ---------- */
+function renderCustom(){
+  var host = $('#screen-custom');
+  host.innerHTML = '';
+  host.appendChild(el('h1', null, 'Свой текст'));
+  host.appendChild(el('p','sub','Вставь любой текст. Знаки, которых нет в текущей раскладке, будут убраны.'));
+  var ta = document.createElement('textarea');
+  ta.style.marginTop = '18px';
+  ta.placeholder = LANG === 'ru' ? 'Вставь русский текст…' : 'Paste English text…';
+  host.appendChild(ta);
+  var row = el('div','row');
+  var go = el('button','btn','Начать');
+  go.onclick = function(){
+    var clean = sanitize(ta.value, LANG);
+    if (clean.length < 10){ toast('Слишком короткий текст'); return; }
+    var dropped = ta.value.replace(/\s+/g,' ').trim().length - clean.length;
+    startSession({ lang:LANG, kind:'mode', id:'custom', title:'Свой текст', sub:'Свободный режим',
+      text: clean, source: function(){ return clean; },
+      hint: dropped > 0 ? ('убрано знаков: ' + dropped) : '' });
+  };
+  row.appendChild(go);
+  var back = el('button','btn sec','Назад');
+  back.onclick = function(){ show('home'); };
+  row.appendChild(back);
+  host.appendChild(row);
+}
+
+/* ==================================================================
+   SELFTEST  ·  index.html?selftest=1
+   ================================================================== */
+function selftest(){
+  var R = [], backup = null, hadBackup = false;
+  try { backup = localStorage.getItem(LSKEY); hadBackup = true; } catch(e){}
+  var realDB = DB;
+  DB = freshDB();                       /* тесты не трогают настоящий прогресс */
+  function restore(){
+    DB = realDB;
+    try {
+      if (!hadBackup) return;
+      if (backup === null) localStorage.removeItem(LSKEY); else localStorage.setItem(LSKEY, backup);
+    } catch(e){}
+  }
+  function t(name, fn){
+    try { var r = fn(); R.push({ ok: r === true, name: name, info: r === true ? '' : String(r) }); }
+    catch(e){ R.push({ ok:false, name:name, info:'исключение: ' + e.message }); }
+  }
+  t('раскладка ru_mac: точка на Shift+7', function(){
+    return LAYOUT.ru_mac.Digit7[1] === '.' || 'получили ' + LAYOUT.ru_mac.Digit7[1];
+  });
+  t('раскладка ru_mac: запятая на Shift+6, ? на Shift+/', function(){
+    return (LAYOUT.ru_mac.Digit6[1] === ',' && LAYOUT.ru_mac.Slash[1] === '?') || 'нет';
+  });
+  t('раскладка ru_mac: ё на клавише \\, ъ на ]', function(){
+    return (LAYOUT.ru_mac.Backslash[0] === 'ё' && LAYOUT.ru_mac.BracketRight[0] === 'ъ') || 'нет';
+  });
+  t('раскладка ru_pc: точка на клавише /', function(){
+    return (LAYOUT.ru_pc.Slash[0] === '.' && LAYOUT.ru_pc.Slash[1] === ',') || 'нет';
+  });
+  t('раскладка en: qwerty и знаки', function(){
+    return (LAYOUT.en.KeyA[0] === 'a' && LAYOUT.en.Slash[1] === '?' && LAYOUT.en.Digit1[1] === '!') || 'нет';
+  });
+  t('charMap: русская точка ведёт на Digit7 с Shift', function(){
+    var m = charMap('ru');
+    return (m['.'] && m['.'].code === 'Digit7' && m['.'].shift === true) || JSON.stringify(m['.']);
+  });
+  t('у всех печатающих клавиш схемы есть палец', function(){
+    var skip = { ControlLeft:1, AltLeft:1, MetaLeft:1, MetaRight:1, AltRight:1 }, miss = [];
+    KROWS.forEach(function(r){ r.forEach(function(k){
+      if (!FINGER_OF[k[0]] && !skip[k[0]]) miss.push(k[0]);
+    }); });
+    return miss.length === 0 || 'без пальца: ' + miss.join(', ');
+  });
+  ['ru','en'].forEach(function(lang){
+    t('корпус ' + lang + ': все знаки печатаемы в раскладке', function(){
+      var ok = typableSet(lang), bad = {}, C = CORPUS[lang];
+      ['words3','words5','words8','bigrams','trigrams'].forEach(function(k){
+        C[k].forEach(function(w){ for (var i=0;i<w.length;i++) if (!ok[w[i]]) bad[w[i]] = 1; });
+      });
+      C.phrases.concat(C.quotes).forEach(function(s){
+        for (var i=0;i<s.length;i++){
+          var c = s[i];
+          if (!ok[c] && !ok[c.toLowerCase()]) bad[c] = 1;
+        }
+      });
+      var list = Object.keys(bad);
+      return list.length === 0 || 'непечатаемые: ' + list.join(' ');
+    });
+    t('курс ' + lang + ': 42 урока, все генерируют печатаемый текст', function(){
+      var L = course(lang);
+      if (L.length !== 42) return 'уроков ' + L.length;
+      var bad = [];
+      L.forEach(function(l){
+        var raw = l.make();
+        var clean = sanitize(raw, lang);
+        if (!clean || clean.length < 8) bad.push(l.id + ' пусто');
+        else if (clean.replace(/\s/g,'').length < raw.replace(/\s/g,'').length * 0.95) bad.push(l.id + ' потерял знаки: ' + raw.slice(0,40));
+      });
+      return bad.length === 0 || bad.join(' | ');
+    });
+    t('генератор блоков ' + lang + ': только нужные знаки', function(){
+      var set = SETS[lang].all, out = genGroups(set, 12, 3, 5);
+      for (var i=0;i<out.length;i++) if (out[i] !== ' ' && set.indexOf(out[i]) < 0) return 'лишний знак ' + out[i];
+      return out.split(' ').length === 12 || 'групп ' + out.split(' ').length;
+    });
+  });
+  t('метрики: 100 знаков за 60 с = 100 зн/мин, 20 wpm', function(){
+    var save = T;
+    T = { correct:100, strokes:110, errors:10, started:true, startedAt:0, endedAt:60000, done:true, timed:0 };
+    var m = metrics();
+    T = save;
+    return (m.cpm === 100 && m.wpm === 20 && Math.abs(m.acc - 100/110) < 1e-9) || JSON.stringify(m);
+  });
+  t('строгий режим: ошибка не двигает каретку', function(){
+    DB.settings.strict = true;
+    startSession({ lang:'ru', kind:'mode', title:'тест', text:'ао' });
+    typeChar('о', { code:'KeyJ', shiftKey:false });
+    var afterErr = T.pos, err = T.errors;
+    typeChar('а', { code:'KeyF', shiftKey:false });
+    var afterOk = T.pos, strokes = T.strokes, correct = T.correct;
+    return (afterErr === 0 && err === 1 && afterOk === 1 && strokes === 2 && correct === 1)
+      || ('pos ' + afterErr + '/' + afterOk + ' strokes ' + strokes);
+  });
+  t('другая раскладка: латиница в русском тексте не ошибка', function(){
+    startSession({ lang:'ru', kind:'mode', title:'тест', text:'ао' });
+    typeChar('f', { code:'KeyF', shiftKey:false });
+    return (T.errors === 0 && T.strokes === 0 && T.pos === 0) || 'errors ' + T.errors + ' strokes ' + T.strokes;
+  });
+  t('сессия со свободным режимом: верный ввод доходит до конца', function(){
+    startSession({ lang:'en', kind:'mode', title:'тест', text:'ab' });
+    typeChar('a', { code:'KeyA', shiftKey:false });
+    typeChar('b', { code:'KeyB', shiftKey:false });
+    return (T.done === true && T.correct === 2) || 'done ' + T.done + ' correct ' + T.correct;
+  });
+  t('sanitize: длинное тире и кавычки заменяются', function(){
+    var s = sanitize('он — тут «да»…', 'ru');
+    return s === 'он - тут "да"...' || 'получили: ' + s;
+  });
+  t('слабые места: строятся из статистики', function(){
+    var save = DB.keys.ru;
+    DB.keys.ru = { 'ж':{n:20,e:6,t:4000}, 'ф':{n:20,e:1,t:3000}, 'а':{n:40,e:0,t:4000}, 'э':{n:12,e:5,t:3600} };
+    var w = weakKeys('ru', 3).map(function(r){ return r.ch; });
+    DB.keys.ru = save;
+    return (w[0] === 'ж' || w[0] === 'э') || 'порядок: ' + w.join('');
+  });
+  t('цветовой код: пороги точности, скорости и полосы', function(){
+    var a = accTone(99) === 'v-ok' && accTone(94) === 'v-warn' && accTone(80) === 'v-err';
+    var sp = speedTone(120, {cpm:100}) === 'v-ok' && speedTone(85, {cpm:100}) === 'v-warn' &&
+             speedTone(50, {cpm:100}) === 'v-err' && speedTone(500, null) === '';
+    var bb = barTone(97, {acc:95}) === 'ok' && barTone(91, {acc:95}) === 'warn' && barTone(70, {acc:95}) === 'err';
+    return (a && sp && bb) || ('точность:' + a + ' скорость:' + sp + ' полоса:' + bb);
+  });
+  t('русские окончания числительных', function(){
+    var f = function(n){ return n + ' ' + plural(n, 'ошибка', 'ошибки', 'ошибок'); };
+    var got = [f(1), f(2), f(5), f(11), f(21), f(104), f(0)].join(' | ');
+    return got === '1 ошибка | 2 ошибки | 5 ошибок | 11 ошибок | 21 ошибка | 104 ошибки | 0 ошибок' || got;
+  });
+  t('хранилище: запись и чтение', function(){
+    try {
+      var k = LSKEY + '.probe';
+      localStorage.setItem(k, '1');
+      var got = localStorage.getItem(k);
+      localStorage.removeItem(k);
+      return got === '1' || 'не читается';
+    } catch(e){ return 'localStorage недоступен (приватный режим) — приложение всё равно работает'; }
+  });
+  t('пустое хранилище: дефолты на месте', function(){
+    var db = freshDB();
+    return !!(db.settings.strict === true && db.history.length === 0 && db.progress.ru && db.keys.en) || 'нет';
+  });
+
+  restore();
+  var bad = R.filter(function(r){ return !r.ok; });
+  var out = R.map(function(r){ return (r.ok ? 'OK   ' : 'FAIL ') + r.name + (r.info ? '  →  ' + r.info : ''); }).join('\n');
+  out = 'САМОТЕСТ: ' + (R.length - bad.length) + ' из ' + R.length + ' пройдено\n\n' + out;
+  (bad.length ? console.error : console.log)(out);
+  document.body.innerHTML = '';
+  var pre = document.createElement('pre');
+  pre.id = 'selftest';
+  pre.style.cssText = 'padding:24px;font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap';
+  pre.textContent = out;
+  document.body.appendChild(pre);
+  return bad.length === 0;
+}
+
+/* ==================================================================
+   BOOT
+   ================================================================== */
+function applySettings(){
+  var th = DB.settings.theme;
+  if (th === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', th);
+  document.body.classList.toggle('fingers', !!DB.settings.fingers);
+}
+function setLang(lang){
+  LANG = lang;
+  document.querySelectorAll('#lang-seg button').forEach(function(b){
+    b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false');
+  });
+  if (SCREEN === 'home') renderHome();
+  else if (SCREEN === 'stats') renderStats();
+  else if (SCREEN === 'custom') renderCustom();
+  else show('home');
+}
+function boot(){
+  DB = loadDB();
+  applySettings();
+  document.querySelectorAll('#lang-seg button').forEach(function(b){
+    b.onclick = function(){ setLang(b.dataset.lang); };
+  });
+  document.querySelectorAll('nav button').forEach(function(b){
+    b.onclick = function(){ stopTick(); if (T && !T.done) T = null; show(b.dataset.go); };
+  });
+  document.addEventListener('keydown', function(e){
+    if (onCalKey(e)) return;
+    onKey(e);
+  });
+  window.addEventListener('beforeunload', function(){ saveDB(); });
+  if (/[?&]selftest=1/.test(location.search)){ selftest(); return; }
+  show('home');
+}
+boot();
+</script>
+</body>
+</html>
